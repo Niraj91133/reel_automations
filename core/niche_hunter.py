@@ -14,7 +14,9 @@ if BASE_DIR not in sys.path:
 
 from core.database import ChannelDatabase
 
-COOKIE_FILE = os.path.join(BASE_DIR, "cookies.txt")
+COOKIE_FILE = os.path.join(BASE_DIR, "cookies/thestartup_street_cookies.txt")
+if not os.path.exists(COOKIE_FILE):
+    COOKIE_FILE = os.path.join(BASE_DIR, "cookies.txt")
 
 def parse_cookie_file(cookie_file):
     cookies = []
@@ -86,8 +88,10 @@ def hunt_niche_reels(channel_config, target_count=30, headless=True):
     hunt_settings = channel_config.get("hunting_settings", {})
     keywords = list(hunt_settings.get("keywords", []))
     hashtags = list(hunt_settings.get("hashtags", []))
-    min_views = hunt_settings.get("min_views", 25000)
+    min_views = int(hunt_settings.get("min_views", 25000))
+    min_comments = int(hunt_settings.get("min_comments", 150))
     db = ChannelDatabase(channel_config["runtime"]["db_path"])
+    from core.fast_hunter import parse_reel_metrics
 
     print(f"\n========================================================")
     print(f"🏹 HUNTING VIRAL REELS: [{display_name}] (Target: {target_count})")
@@ -159,17 +163,20 @@ def hunt_niche_reels(channel_config, target_count=30, headless=True):
                         continue
 
                     card_text = link.inner_text().strip().replace('\n', ' ')
-                    views_num = parse_views_count(card_text)
+                    views_num, comment_num = parse_reel_metrics(card_text)
                     has_cta = has_comment_cta_signal(card_text)
 
-                    # Filter: high views or 'M' or CTA
-                    if 'M' in card_text.upper() or views_num >= min_views or has_cta or not card_text:
+                    # Strict filter: require high comment count if exposed on grid, otherwise high views or explicit CTA
+                    tokens_count = len([tok for tok in card_text.strip().split() if any(ch.isdigit() for ch in tok)])
+                    passes_metric = (comment_num >= min_comments) if tokens_count >= 2 else ('M' in card_text.upper() or views_num >= min_views or has_cta)
+                    if passes_metric:
                         seen_codes.add(code)
                         hunted_candidates.append({
                             "shortcode": code,
                             "url": f"https://www.instagram.com/reel/{code}/",
                             "source_query": f"#{clean_tag}",
                             "views_text": card_text or "Trending",
+                            "comments": comment_num,
                             "has_comment_cta": 1 if has_cta else 0
                         })
             except Exception as e:
@@ -203,16 +210,19 @@ def hunt_niche_reels(channel_config, target_count=30, headless=True):
                         continue
 
                     card_text = link.inner_text().strip().replace('\n', ' ')
-                    views_num = parse_views_count(card_text)
+                    views_num, comment_num = parse_reel_metrics(card_text)
                     has_cta = has_comment_cta_signal(card_text)
 
-                    if 'M' in card_text.upper() or views_num >= min_views or has_cta or not card_text:
+                    tokens_count = len([tok for tok in card_text.strip().split() if any(ch.isdigit() for ch in tok)])
+                    passes_metric = (comment_num >= min_comments) if tokens_count >= 2 else ('M' in card_text.upper() or views_num >= min_views or has_cta)
+                    if passes_metric:
                         seen_codes.add(code)
                         hunted_candidates.append({
                             "shortcode": code,
                             "url": f"https://www.instagram.com/reel/{code}/",
                             "source_query": kw,
                             "views_text": card_text or "Viral",
+                            "comments": comment_num,
                             "has_comment_cta": 1 if has_cta else 0
                         })
             except Exception as e:
@@ -220,15 +230,27 @@ def hunt_niche_reels(channel_config, target_count=30, headless=True):
 
         browser.close()
 
-    # Sort candidates: Prioritize reels with 'Comment karo' CTA first, then high views (Best Picks Only)
-    hunted_candidates.sort(key=lambda x: (x["has_comment_cta"], parse_views_count(x["views_text"])), reverse=True)
+    # Sort candidates: Prioritize reels with 'Comment karo' CTA + highest comment count, then views
+    hunted_candidates.sort(key=lambda x: (x["has_comment_cta"], x.get("comments", 0), parse_views_count(x["views_text"])), reverse=True)
     best_picks = hunted_candidates[:target_count]
     print(f"✅ Hunted {len(best_picks)} best-pick candidates for [{display_name}]!")
     return best_picks
 
 def get_channel_cookies(channel_id):
     """Retrieves isolated session cookies for the specified channel."""
-    cfile = os.path.join(BASE_DIR, f"cookies/{channel_id}_cookies.txt")
+    alias_map = {
+        "startup_road": "thestartup_street",
+        "startup": "thestartup_street",
+        "the_startuproad": "thestartup_street",
+        "trading_pulse": "trading_road24",
+        "trading_road": "trading_road24",
+        "the_loan_road": "theloan_road",
+        "loan_road": "theloan_road",
+        "marketing_road": "marketing_road24",
+        "trending_road": "viral_finds"
+    }
+    canonical_id = alias_map.get(channel_id, channel_id)
+    cfile = os.path.join(BASE_DIR, f"cookies/{canonical_id}_cookies.txt")
     if os.path.exists(cfile) and os.path.getsize(cfile) > 10:
         return parse_cookie_file(cfile)
     return parse_cookie_file(COOKIE_FILE)
@@ -377,7 +399,7 @@ def fetch_approved_reels_from_raj(channel_config, max_count=30, hours=24, auto_l
     
     # Use dm_scraper battle-tested extraction
     try:
-        from dm_scraper import get_shared_reels_from_chat
+        from core.dm_harvester import get_shared_reels_from_chat
         shared = get_shared_reels_from_chat(max_count=max_count, channel_id=channel_id)
         approved_reels = []
         for item in shared:

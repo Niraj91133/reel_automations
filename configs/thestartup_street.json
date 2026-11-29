@@ -16,12 +16,27 @@
     "dm_target_chat": "im_raaaj_",
     "hunt_target_daily": 30,
     "min_views": 25000,
+    "min_comments": 150,
+    "preferred_comments": 500,
     "prioritize_comment_cta": true,
     "require_comment_cta": true,
+    "only_indian": true,
+    "language": "hi",
     "keywords": [
-      "AutoDm style indian business ideas, low budget startups videos often use a direct comment call-to-action to boost engagement. The format opens with a problem or hook in the first 3 seconds, shows the ideas and tricks of business, and ends with text like \"comment 'How'\" to drive replies"
+      "business ideas hindi comment",
+      "low investment business india comment",
+      "small machine business hindi comment",
+      "startup ideas india comment",
+      "manufacturing business hindi comment",
+      "business model hindi dm"
     ],
-    "hashtags": [],
+    "hashtags": [
+      "#businessideashindi",
+      "#startupindia",
+      "#smallbusinessindia",
+      "#businessideasindia",
+      "#entrepreneurindia"
+    ],
     "cookie_file": "cookies/thestartup_street_cookies.txt"
   },
   "content_settings": {
@@ -40,12 +55,11 @@
       255,
       255
     ],
-    "daily_post_limit": 30
+    "daily_post_limit": 9
   },
   "schedule_settings": {
     "start_hour": 6,
-    "end_hour": 21,
-    "interval_minutes": 30
+    "end_hour": 22,
+    "interval_minutes": 115
   }
 }
-

@@ -151,6 +151,12 @@ class InstagramPublisher:
             print(f"🛑 [CIRCUIT BREAKER LOCKDOWN ACTIVE] Skipping publish for account {self.account_id}: {lock_reason}")
             return None
 
+        # Check Blocked Creators (e.g. theexportdiary)
+        from core.brand_security_guard import is_creator_blocked
+        if creator_username and is_creator_blocked(creator_username):
+            print(f"🛑 [BLOCKED CREATOR GUARD] Aborting publish: creator @{creator_username} is permanently blocked!")
+            return None
+
         # Meta Policy Compliance Pre-Flight Gatekeeper
         try:
             from core.compliance_guard import check_text_compliance

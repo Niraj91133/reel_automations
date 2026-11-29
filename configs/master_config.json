@@ -1,12 +1,13 @@
 {
   "channels": [
     "thestartup_street",
-    "theloan_road",
-    "viral_finds",
     "healthy_diet",
-    "trading_pulse"
+    "trading_road24",
+    "theloan_road",
+    "marketing_road24",
+    "viral_finds"
   ],
-  "default_model": "gemini-3.1-flash-lite",
+  "default_model": "gemini-3.5-flash-lite",
   "meta_app_version": "v21.0",
   "master_bot_token": "8149202459:AAGRZBE4uZY7UXUV4HySazIuc-M5V2hHK8A",
   "admin_chat_id": "711598335",

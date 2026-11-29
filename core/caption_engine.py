@@ -61,6 +61,20 @@ NICHE_TEMPLATES = {
             "#TheLoanRoad", "#HomeLoanTips", "#SIPInvestment", 
             "#MutualFundsIndia", "#CIBILScore", "#LoanPrepayment", "#FinancialPlanning"
         ]
+    },
+    "marketing_road24": {
+        "handle": "@marketing_road24",
+        "hashtags": [
+            "#MarketingRoad", "#DigitalMarketing", "#MetaAds", 
+            "#GrowthHacking", "#Copywriting", "#InstagramGrowth", "#BusinessMarketing"
+        ]
+    },
+    "vacancy_road": {
+        "handle": "@vacancy_road",
+        "hashtags": [
+            "#VacancyRoad", "#IndianJobs", "#JobVacancy",
+            "#SarkariNaukri", "#WorkFromHomeIndia", "#FreshersJobs", "#HiringIndia"
+        ]
     }
 }
 
@@ -425,6 +439,7 @@ def build_startup_caption(title: str, hook_pill: str, creator: str, channel_id: 
     )
 
 def build_health_caption(title: str, hook_pill: str, creator: str, context_text: str = "") -> str:
+    import hashlib
     clean_t = clean_title_text(title)
     t_lower = f"{title} {hook_pill} {context_text}".lower()
     
@@ -449,8 +464,23 @@ def build_health_caption(title: str, hook_pill: str, creator: str, context_text:
         )
         takeaway = "If sugar or syrup appears in the top 3 ingredients, treat it like candy—not healthy breakfast."
     else:
+        seed_str = f"{title}_{hook_pill}_{creator}_{context_text}"
+        v_idx = int(hashlib.md5(seed_str.encode()).hexdigest()[:6], 16) % 5
         trigger = "HEALTH"
-        hook_q = "Ever wondered why packaged snacks make you crave more even after your stomach is full? 🥣"
+        health_hooks = [
+            "Ever wondered why packaged snacks make you crave more even after your stomach is full? 🥣",
+            "Stop destroying your gut health with these 3 hidden ingredients in 'healthy' food! 🚨",
+            "90% of health drinks in India are just sugar and artificial flavoring in disguise. 🥤",
+            "What happens to your energy levels when you eliminate ultra-processed snacks for 14 days? 🥗",
+            "The single biggest food marketing lie that is quietly sabotaging your fat loss! 🛑"
+        ]
+        if hook_pill and len(hook_pill.strip()) > 5:
+            hook_q = f"{hook_pill.strip()} 🥗"
+        elif clean_t and len(clean_t.strip()) > 10:
+            hook_q = f"{clean_t.strip()} 🥣"
+        else:
+            hook_q = health_hooks[v_idx]
+
         context_p = "Food scientists engineer packaged snacks with the exact ratio of salt, fat, and artificial flavor enhancers to bypass your brain's fullness signals. You are not lacking willpower—the food was engineered to make you overeat."
         math_pts = (
             "✅ Flavor Enhancers (INS 627, 631): Chemically trigger cravings so you finish the whole packet.\n"
@@ -476,6 +506,7 @@ def build_health_caption(title: str, hook_pill: str, creator: str, context_text:
     )
 
 def build_trading_caption(title: str, hook_pill: str, creator: str, channel_id: str = "trading_pulse", context_text: str = "") -> str:
+    import hashlib
     clean_t = clean_title_text(title)
     tmpl = NICHE_TEMPLATES.get(channel_id, NICHE_TEMPLATES["trading_pulse"])
     
@@ -484,8 +515,27 @@ def build_trading_caption(title: str, hook_pill: str, creator: str, channel_id: 
     disclaimer = tmpl["disclaimer"]
     handle = tmpl.get("handle", "@trading_road_")
 
+    seed_str = f"{title}_{hook_pill}_{creator}_{context_text}"
+    v_idx = int(hashlib.md5(seed_str.encode()).hexdigest()[:6], 16) % 6
+
+    trading_hooks = [
+        "Ever noticed how the moment you buy a breakout, the market reverses and hits your stop loss? 📉",
+        "90% of retail traders lose money because they trade emotions instead of price action. 📊",
+        "Smart money doesn't guess where price is going—they hunt retail liquidity pools! 🕯️",
+        "The secret to consistent trading profits isn't a 90% win rate; it's asymmetric risk-to-reward. ⚖️",
+        "Before taking your next trade, check if you're buying resistance or selling support! 🛑",
+        "Why do breakout traders constantly get trapped by institutional algorithms? 📉"
+    ]
+
+    if hook_pill and len(hook_pill.strip()) > 5:
+        hook_headline = f"{hook_pill.strip()} 📉"
+    elif clean_t and len(clean_t.strip()) > 10:
+        hook_headline = f"{clean_t.strip()} 📊"
+    else:
+        hook_headline = trading_hooks[v_idx]
+
     return (
-        f"Ever noticed how the moment you buy a breakout, the market reverses and hits your stop loss? 📉\n\n"
+        f"{hook_headline}\n\n"
         f"You are not unlucky—you are simply trading inside the liquidity trap engineered by institutional algorithms. Smart money pumps the price to lure retail FOMO buyers, and then dumps their positions into your market orders.\n\n"
         f"Here’s how professional price action traders avoid this trap:\n"
         f"✅ The Fakeout Filter: Never buy the initial breakout candle; wait for the 15-minute close and retest.\n"
@@ -501,13 +551,33 @@ def build_trading_caption(title: str, hook_pill: str, creator: str, channel_id: 
     )
 
 def build_loan_caption(title: str, hook_pill: str, creator: str, context_text: str = "") -> str:
+    import hashlib
     clean_t = clean_title_text(title)
     credit_line = format_credit_line(creator)
     hashtags = " ".join(NICHE_TEMPLATES["the_loan_road"]["hashtags"])
     disclaimer = NICHE_TEMPLATES["the_loan_road"]["disclaimer"]
 
+    seed_str = f"{title}_{hook_pill}_{creator}_{context_text}"
+    v_idx = int(hashlib.md5(seed_str.encode()).hexdigest()[:6], 16) % 6
+
+    loan_hooks = [
+        "Think you just have to pay your home loan for 20 long years? Think again. 🏦",
+        "Before signing any bank loan agreement, check this one critical clause! ⚠️",
+        "How smart borrowers quietly save ₹15 to ₹25 Lakhs in interest using this simple math. 💰",
+        "Don't let banks quietly double what you borrowed in compound interest! 🏦",
+        "3 loan mistakes that will quietly destroy your CIBIL score overnight. 🚨",
+        "Did you know paying just 1 extra EMI each year slashes 5+ years off your debt? 📉"
+    ]
+
+    if hook_pill and len(hook_pill.strip()) > 5:
+        hook_headline = f"{hook_pill.strip()} 🏦"
+    elif clean_t and len(clean_t.strip()) > 10:
+        hook_headline = f"{clean_t.strip()} 💰"
+    else:
+        hook_headline = loan_hooks[v_idx]
+
     return (
-        f"Think you just have to pay your home loan for 20 long years? Think again. 🏦\n\n"
+        f"{hook_headline}\n\n"
         f"On a ₹50 Lakh loan at 8.5%, banks will quietly take over ₹54 Lakhs in interest alone. That means you pay MORE than double what you borrowed. But with one simple mathematical tweak, you can cut this down dramatically.\n\n"
         f"Here’s the exact math they won't tell you:\n"
         f"✅ The 1 Extra EMI Hack: Pay just 1 additional EMI every year and your 20-year loan finishes in under 15.5 years.\n"
@@ -523,12 +593,32 @@ def build_loan_caption(title: str, hook_pill: str, creator: str, context_text: s
     )
 
 def build_viral_finds_caption(title: str, hook_pill: str, creator: str, context_text: str = "") -> str:
+    import hashlib
     clean_t = clean_title_text(title)
     credit_line = format_credit_line(creator)
     hashtags = " ".join(NICHE_TEMPLATES["viral_finds"]["hashtags"])
 
+    seed_str = f"{title}_{hook_pill}_{creator}_{context_text}"
+    v_idx = int(hashlib.md5(seed_str.encode()).hexdigest()[:6], 16) % 6
+
+    gadget_hooks = [
+        "This ₹499 Amazon find solves the most annoying daily problem in your house. 🏠✨",
+        "5 viral gadgets on the internet that are actually 100% worth your money! 🛍️⚡",
+        "Stop wasting time on clumsy setups when this simple tool fixes it in 5 seconds. ⏱️",
+        "Everyone needs this clever problem solver in their everyday desk setup! 💡",
+        "The most practical budget utility find you probably didn't know existed! 📦🔥",
+        "Upgrade your everyday space with this clever viral utility find under ₹500. 🏠"
+    ]
+
+    if hook_pill and len(hook_pill.strip()) > 5:
+        hook_headline = f"{hook_pill.strip()} ✨"
+    elif clean_t and len(clean_t.strip()) > 10:
+        hook_headline = f"{clean_t.strip()} 🚀"
+    else:
+        hook_headline = gadget_hooks[v_idx]
+
     return (
-        f"This ₹499 Amazon find solves the most annoying daily problem in your house. 🏠✨\n\n"
+        f"{hook_headline}\n\n"
         f"If you're tired of messy tangles, broken cables, and wasted kitchen space, this compact utility tool is an absolute lifesaver. No expensive installations, no tools needed.\n\n"
         f"Here’s why it’s going viral:\n"
         f"✅ Instant 5-Second Setup: Stick, mount, and organize with zero wall damage.\n"
@@ -542,6 +632,92 @@ def build_viral_finds_caption(title: str, hook_pill: str, creator: str, context_
         f"{hashtags}"
     )
 
+def build_marketing_caption(title: str, hook_pill: str, creator: str, context_text: str = "") -> str:
+    import hashlib
+    clean_t = clean_title_text(title)
+    credit_line = format_credit_line(creator)
+    tmpl = NICHE_TEMPLATES.get("marketing_road24", {
+        "handle": "@marketing_road24",
+        "hashtags": ["#MarketingRoad", "#DigitalMarketing", "#MetaAds", "#GrowthHacking"]
+    })
+    hashtags = " ".join(tmpl["hashtags"])
+
+    seed_str = f"{title}_{hook_pill}_{creator}_{context_text}"
+    v_idx = int(hashlib.md5(seed_str.encode()).hexdigest()[:6], 16) % 6
+
+    marketing_hooks = [
+        "Why do 90% of online ads burn budget with ZERO sales? 📉",
+        "Stop clicking the boost post button—here is how the top 1% brands acquire customers daily. 🎯",
+        "The 3-second hook framework that turns cold scrollers into hot buyers! 🔥",
+        "If your marketing feels like selling, your sales funnel is already broken. 💡",
+        "How to scale your online brand without spending a fortune on useless agency retainers. 📈",
+        "The subtle psychology shift that instantly doubles your conversion rate on Instagram. 🧠"
+    ]
+
+    if hook_pill and len(hook_pill.strip()) > 5:
+        hook_headline = f"{hook_pill.strip()} 🚀"
+    elif clean_t and len(clean_t.strip()) > 10:
+        hook_headline = f"{clean_t.strip()} 📈"
+    else:
+        hook_headline = marketing_hooks[v_idx]
+
+    return (
+        f"{hook_headline}\n\n"
+        f"Because amateur marketers sell the product in the hook. The top 1% brands sell the *curiosity* and the *problem* first.\n\n"
+        f"Here’s the exact 3-step high-converting marketing framework:\n"
+        f"✅ Pattern Interrupt: Stop the scroll in the first 1.5 seconds with an unconventional visual or shocking truth.\n"
+        f"✅ The Value Bridge: Explain *why* their current solution is failing before showing your offer.\n"
+        f"✅ Low-Friction CTA: Never say 'Buy Now' to a cold audience. Use auto-DM triggers like 'Comment GUIDE' to nurture them directly.\n\n"
+        f"Great marketing doesn't feel like selling—it feels like an exclusive discovery.\n\n"
+        f"Want our complete Digital Marketing & Funnel Blueprint cheat sheet?\n"
+        f"Comment \"MARKETING\" below and I'll DM you the breakdown instantly! 🚀📈\n\n"
+        f"{credit_line}\n"
+        f"Follow @marketing_road24 for daily digital marketing hacks & viral growth blueprints.\n\n"
+        f"{hashtags}"
+    )
+
+def build_vacancy_caption(title: str, hook_pill: str, creator: str, context_text: str = "") -> str:
+    import hashlib
+    clean_t = clean_title_text(title)
+    credit_line = format_credit_line(creator)
+    tmpl = NICHE_TEMPLATES.get("vacancy_road", {
+        "handle": "@vacancy_road",
+        "hashtags": ["#VacancyRoad", "#IndianJobs", "#JobVacancy", "#SarkariNaukri", "#WorkFromHomeIndia", "#FreshersJobs"]
+    })
+    hashtags = " ".join(tmpl["hashtags"])
+
+    seed_str = f"{title}_{hook_pill}_{creator}_{context_text}"
+    v_idx = int(hashlib.md5(seed_str.encode()).hexdigest()[:6], 16) % 5
+
+    vacancy_hooks = [
+        "Freshers & graduates ke liye naya job update aa gaya hai — deadline miss mat karna! 💼🚨",
+        "Don't miss this verified Indian hiring & career opportunity before applications close! 📩",
+        "Looking for high-growth roles, internships, or remote jobs in India? Save this now! 🔥",
+        "Apply early before the official hiring link expires — full details niche hain! 🎯",
+        "Daily verified Indian job alerts, off-campus drives & sarkari updates in one place! 🇮🇳"
+    ]
+
+    if hook_pill and len(hook_pill.strip()) > 5:
+        hook_headline = f"{hook_pill.strip()} 💼"
+    elif clean_t and len(clean_t.strip()) > 10:
+        hook_headline = f"{clean_t.strip()} 💼"
+    else:
+        hook_headline = vacancy_hooks[v_idx]
+
+    return (
+        f"{hook_headline}\n\n"
+        f"Most applicants miss out on great opportunities simply because they apply late or skip key eligibility steps.\n\n"
+        f"Quick Application Checklist:\n"
+        f"✅ Eligibility Check: Verify degree, batch, or experience requirements before submitting.\n"
+        f"✅ Official Portal Only: Apply directly via the verified company or government career portal—never pay any registration fee.\n"
+        f"✅ Resume Ready: Keep an updated ATS-friendly resume ready for quick shortlisting.\n\n"
+        f"Want the official apply link, eligibility & full notification details?\n"
+        f"Comment \"APPLY\" below and I'll DM you the details! 💼📩\n\n"
+        f"{credit_line}\n"
+        f"Follow @vacancy_road for daily verified Indian job vacancies & hiring alerts.\n\n"
+        f"{hashtags}"
+    )
+
 def generate_rich_caption(channel_id: str, title: str, hook_pill: str = "", creator: str = "creator", context_text: str = "") -> str:
     """
     Main entry point for generating rich, multi-paragraph, engaging captions.
@@ -551,11 +727,15 @@ def generate_rich_caption(channel_id: str, title: str, hook_pill: str = "", crea
     
     if "loan" in ch:
         return build_loan_caption(title, hook_pill, creator, context_text)
+    elif "market" in ch:
+        return build_marketing_caption(title, hook_pill, creator, context_text)
     elif "health" in ch or "gudtree" in ch or "diet" in ch:
         return build_health_caption(title, hook_pill, creator, context_text)
     elif "trading" in ch:
         return build_trading_caption(title, hook_pill, creator, channel_id=ch, context_text=context_text)
     elif "viral" in ch or "trending" in ch:
         return build_viral_finds_caption(title, hook_pill, creator, context_text)
+    elif "vacancy" in ch or "job" in ch:
+        return build_vacancy_caption(title, hook_pill, creator, context_text)
     else:
         return build_startup_caption(title, hook_pill, creator, channel_id=ch, context_text=context_text)

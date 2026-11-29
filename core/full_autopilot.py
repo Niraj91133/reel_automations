@@ -20,7 +20,7 @@ from core.publisher import InstagramPublisher
 from core.telegram_hub import TelegramHub
 from core.niche_scout import NICHE_DISCOVERY_PROFILES, parse_views_count
 from core.niche_hunter import get_channel_cookies
-from scraper import download_reel_video
+from core.downloader import download_reel_video
 from playwright.sync_api import sync_playwright
 
 def scout_single_viral_reel_for_channel(channel_id):

@@ -6,9 +6,15 @@ import sqlite3
 import gc
 from playwright.sync_api import sync_playwright
 
-sys.stdout.reconfigure(encoding='utf-8')
+sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
 
-COOKIE_FILE = "cookies.txt"
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+COOKIE_FILE = os.path.join(BASE_DIR, "cookies/thestartup_street_cookies.txt")
+if not os.path.exists(COOKIE_FILE):
+    COOKIE_FILE = os.path.join(BASE_DIR, "cookies.txt")
 STARTUP_THREAD_URL = "https://www.instagram.com/direct/t/101996904536119/"
 
 NICHE_DISCOVERY_PROFILES = {
@@ -25,42 +31,36 @@ NICHE_DISCOVERY_PROFILES = {
             "offline business ideas comment for pdf"
         ],
         "creators": [
-            "ideas_logix",
-            "businessidea_841",
-            "speedgyaan",
-            "kartikcreatebusiness",
-            "abhirathore_1",
-            "theexportdiary",
-            "favourite.engineer",
-            "himanshhh.ai",
-            "sajalgoell",
-            "actual.abhishek",
-            "ecom.deep",
-            "aikathekedaar",
-            "noob.to.ai",
-            "adovionlabs",
-            "pushkarrajthakur"
+            "ideas_logix", "businessidea_841", "speedgyaan", "kartikcreatebusiness",
+            "abhirathore_1", "favourite.engineer", "himanshhh.ai",
+            "sajalgoell", "actual.abhishek", "ecom.deep", "aikathekedaar",
+            "noob.to.ai", "adovionlabs", "pushkarrajthakur", "rajshamani",
+            "beerbiceps", "dhandho_business", "business_junction", "factory_bazaar",
+            "small_industry_hub", "udyog_darshan", "businessgrowth_hindi", "theindianfounder",
+            "business_baat", "startuphustle_india", "dhandha_india", "bizideas_hindi",
+            "kaam_dhandha", "vyapar_vridhi", "business_baba_hindi", "the_startup_guy"
         ]
     },
     "healthy_diet": {
         "display_name": "Gudtree (Diet & Snacks)",
         "keywords": [
-            "healthy snacks india",
-            "food label truth hindi",
-            "palm oil in food reality",
-            "clean eating snacks",
-            "diet knowledge hindi",
-            "protein snacks review"
+            "eating healthy on a budget high protein india",
+            "hidden protein indian street food swaps",
+            "wrong food combinations gut health hindi",
+            "daily protein myths eggs dal paneer hindi",
+            "foodpharmer label padho india hidden sugar",
+            "packaged food scam india palm oil",
+            "smart food swaps fat loss indian diet"
         ],
         "creators": [
-            "foodpharmer",
-            "dr.pal.manickam",
-            "lukecoutinho",
-            "nutritionbylovneet",
-            "gunjanoutspeaks",
-            "dietician_shreya",
-            "thewholetruthfoods",
-            "simrun.chopra"
+            "foodpharmer", "dr.pal.manickam", "lukecoutinho", "nutritionbylovneet",
+            "gunjanoutspeaks", "dietician_shreya", "thewholetruthfoods", "simrun.chopra",
+            "chandnisinhaa", "simonekathuria", "digvijaylifestyle", "muscle_mehta",
+            "harshfit7", "figuring.out.diet", "fit.khurana", "thebigboyzbody",
+            "healthypodcastofficial", "dr.shikhasharma", "dietitian.mac.singh", "nutrition_with_raman",
+            "dr_arun_health", "health_ka_punch", "nutritionist_pooja", "clean_food_guide",
+            "satvicmovement", "dietitian_garima", "health_with_ayush", "food_truth_india",
+            "pure_nutrition_hindi", "trustified_in"
         ]
     },
     "trading_pulse": {
@@ -73,119 +73,135 @@ NICHE_DISCOVERY_PROFILES = {
             "support resistance trading"
         ],
         "creators": [
-            "boomingbulls",
-            "poweroftocks",
-            "ghanshyamtech",
-            "artofoptionlearning",
-            "pushkarrajthakur",
-            "tradewithmayank",
-            "neerajjoshi"
+            "powerofstocks", "boomingbulls", "pushkarrajthakur", "ghanshyamtech", "artofoptionlearning",
+            "tradewithmayank", "neerajjoshi", "baapofchart", "sidhant_sharma_trader", "stock_market_commando",
+            "shariq_shamsi", "theta_gainers", "pranjalkamra", "financewithsharan", "warikoo",
+            "ca_rachanaranade", "asset_yogi", "ca_sahil_jain", "groww_official", "zerodhaonline",
+            "upstox.pro", "angelone", "trader_chetan", "intraday_hunter", "trading_ke_nuskhe"
         ]
     },
     "viral_finds": {
         "display_name": "Trending Road (Viral Gadgets)",
         "keywords": [
-            "amazon finds under 500",
-            "cool smart gadgets india",
-            "problem solving gadget",
-            "viral amazon products",
-            "useful gadgets home"
+            "amazon finds india comment link",
+            "amazon gadgets hindi comment",
+            "smart gadgets india comment link",
+            "useful gadgets hindi comment",
+            "viral unboxing gadgets hindi comment"
         ],
         "creators": [
-            "techielashit",
-            "amazon_finds_india",
-            "smartgadgets_trend",
-            "trakintech",
-            "gadgets_guru_official",
-            "coolgadgetsofficial"
+            "trakintech", "techlusive", "gizmoddict", "thegadgetwire", "gadgets_guru_official",
+            "smartgadgetshub", "amazon_finds_india", "amazonmusthavesindia", "techielash", "gadgetstrending",
+            "gadget_bites", "unboxinggadgetsindia", "technicalguruji", "techburner", "beebomco", "geekyranjitofficial",
+            "gadget_caze", "techzone_hindi", "gadget_zone_india", "mr_gadget_hindi", "smart_gadget_bazaar",
+            "amazongadgets_daily", "tech_secrets_hindi", "cooltechguide", "unboxing_dude", "gadgets360",
+            "gadget_freak_india", "tech_bites_hindi", "smart_home_gadgets_in", "viral_amazon_finds_in", "budget_gadgets_in",
+            "gadget_junction_in", "trendygadgets_hub", "tech_unboxing_hindi"
         ]
     },
     "thestartup_street": {
         "display_name": "The Startup Street (Startup Stories & Practical Business)",
         "keywords": [
+            "truth about revenue profit margin business hindi",
+            "import export booming products india china",
+            "high margin manufacturing business reality hindi",
             "small manufacturing machine business hindi",
-            "low investment business ideas hindi",
-            "chhoti machine se dhandha supplier hindi",
-            "pouch packing machine business hindi",
             "scrap recycling business model hindi",
-            "billion dollar startup story hindi",
-            "high profit margin small business hindi",
-            "startup case study hindi breakdown"
+            "startup case study hidden profit hindi"
         ],
         "creators": [
-            "ideas_logix",
-            "businessidea_841",
-            "speedgyaan",
-            "kartikcreatebusiness",
-            "theexportdiary",
-            "actual.abhishek",
-            "ecom.deep",
-            "pushkarrajthakur"
+            "ideas_logix", "businessidea_841", "speedgyaan", "kartikcreatebusiness",
+            "actual.abhishek", "ecom.deep", "pushkarrajthakur",
+            "abhirathore_1", "favourite.engineer", "himanshhh.ai", "sajalgoell",
+            "rajshamani", "beerbiceps", "dhandho_business", "business_junction",
+            "factory_bazaar", "small_industry_hub", "udyog_darshan", "businessgrowth_hindi",
+            "business_baat", "startuphustle_india", "dhandha_india", "bizideas_hindi",
+            "kaam_dhandha", "vyapar_vridhi", "business_baba_hindi", "the_startup_guy"
         ]
     },
     "theloan_road": {
         "display_name": "The Loan Road (Loans, Mudra & CIBIL)",
         "keywords": [
-            "business loan kaise le hindi",
+            "govt schemes subsidy irctc personal finance hacks",
+            "high margin business loan dealership funding hindi",
+            "home loan prepayment 20 years vs 7 years emi hack",
             "mudra loan apply kaise kare hindi",
-            "bina guarantee business loan",
-            "low cibil score loan options hindi",
             "cibil score kaise badhaye hindi",
-            "loan reject hone ke reasons hindi",
-            "government loan schemes for small business hindi",
-            "personal loan eligibility hindi",
-            "msme loan apply online hindi"
+            "fake loan app scam alert hindi"
         ],
         "creators": [
-            "asset_yogi",
-            "pranjalkamra",
-            "ca_rachanaranade",
-            "bekhisabi",
-            "financewithsharan",
-            "neerajjoshi",
-            "pushkarrajthakur"
+            "bekifaayati", "labourlawadvisor", "tax2win", "finology_legal",
+            "casahilgrover", "shreyas_jaju", "anand_mandhana", "financewithsharan",
+            "ca_sahil_jain", "bekhisabi", "paisa_wise", "financial_adda",
+            "loan_advice_india", "mudra_yojana_guide", "cibil_score_hindi", "banking_secrets_hindi",
+            "msme_subsidy_portal", "govt_schemes_india", "financial_guru_hindi", "loan_dost",
+            "sarkari_yojana_alert", "banking_awareness_in", "cibil_repair_india", "business_loans_hindi"
         ]
     },
     "marketing_road24": {
         "display_name": "Marketing Road 24 (Digital Marketing & Meta Ads)",
         "keywords": [
-            "digital marketing strategy hindi comment",
+            "ai video generator tools social media viral comment",
+            "earn in us dollars remote freelancing india",
+            "ai automation lead generation cold email outreach",
             "meta ads targeting hack hindi comment",
-            "social media growth hacks hindi",
-            "ai tools for marketing comment",
             "content creation hook formula hindi",
-            "how to get clients digital marketing hindi",
-            "performance marketing roas hack"
+            "how to get high paying clients agency hindi"
         ],
         "creators": [
-            "himanshhh.ai",
-            "actual.abhishek",
-            "ecom.deep",
-            "adovionlabs",
-            "noob.to.ai",
-            "soravjain",
-            "digitalsatish",
-            "iamdigitalpratik",
-            "digital_deepak"
+            "himanshhh.ai", "actual.abhishek", "ecom.deep", "adovionlabs",
+            "noob.to.ai", "soravjain", "digitalsatish", "iamdigitalpratik",
+            "digital_deepak", "aviraltomarofficial", "ritikjamwal_rj", "aiforbusinesses247",
+            "khadija.rashid312", "futuredesks_podcast", "pritika.loonia", "sagardecodes_",
+            "sarthakvirmani_", "hartimedigital", "godigitalwithaakriti", "marketingmind.in",
+            "marketing_ke_funde", "growth_school_india", "ads_specialist_hindi", "digital_marketing_baba",
+            "copywriting_hindi", "funnel_builder_india", "meta_ads_hacks", "agency_growth_hindi"
         ]
     },
     "trading_road24": {
         "display_name": "Trading Road 24 (Price Action & Charts)",
         "keywords": [
-            "price action hindi",
-            "candlestick pattern trading",
-            "trading psychology rules",
-            "risk management trading",
-            "support resistance trading"
+            "how smart money traps retail breakouts hindi comment",
+            "fake breakout trap trading hindi comment",
+            "why traders overtrade psychology trading hindi comment",
+            "price action trading strategy india comment",
+            "option trading rules hindi comment"
         ],
         "creators": [
-            "boomingbulls",
-            "poweroftocks",
-            "ghanshyamtech",
-            "artofoptionlearning",
-            "pushkarrajthakur",
-            "tradewithmayank",
-            "neerajjoshi"
+            "powerofstocks", "boomingbulls", "pushkarrajthakur", "ghanshyamtech", "artofoptionlearning",
+            "tradewithmayank", "neerajjoshi", "baapofchart", "sidhant_sharma_trader", "stock_market_commando",
+            "shariq_shamsi", "theta_gainers", "pranjalkamra", "financewithsharan", "warikoo",
+            "ca_rachanaranade", "asset_yogi", "ca_sahil_jain", "groww_official", "zerodhaonline",
+            "upstox.pro", "angelone", "trader_chetan", "intraday_hunter", "trading_ke_nuskhe"
+        ]
+    },
+    "vacancy_road": {
+        "display_name": "Vacancy Road (Indian Job Vacancies)",
+        "blacklist_creators": [
+            "internshala", "unstop.world", "naukri", "naukri_com", "apna.co", "apnaapp",
+            "workindia.in", "freshersworld", "shine", "shine_com", "foundit", "monsterindia",
+            "indeed", "indeedindia", "timesjobs", "linkedin", "linkedincareers", "glassdoor",
+            "hirect.in", "cutshort.io", "instahyre", "wellfound", "hirist.tech", "quikrjobs",
+            "bankersadda", "adda247", "adda247_jobs", "testbook", "testbook_sarkari_naukri",
+            "oliveboard", "safalta_edu", "pw_skills", "physicswallah", "alakh_pandey",
+            "unacademy", "byjus", "vedantu", "geeksforgeeks_official", "codingninjasindia",
+            "apnacollege", "scaler_official", "masaischool", "newton_school", "upgrad",
+            "simplilearn", "coursera", "udemy", "drishtiias", "vajiramandravi",
+            "khangsresearchcentre", "rojgarwithankit", "utkarshclasses", "exampur"
+        ],
+        "keywords": [
+            "indian job vacancy 2026 comment apply",
+            "work from home jobs india hindi comment",
+            "govt job vacancy latest india comment link",
+            "freshers hiring mnc india comment",
+            "sarkari naukri update hindi comment"
+        ],
+        "creators": [
+            "coco.bhaii", "shreyamahendru_", "private.job.india", "freshercareers4u",
+            "fresherjobs24", "yashaswi.careers", "unnatibagga", "vedikabhaia",
+            "private_job_7834", "jobalertindiaofficial1", "jobupdates_hindi",
+            "offcampus_jobs_daily", "sarkari_yojana_alert", "indian_jobs_update",
+            "remote_jobs_india"
         ]
     }
 }
@@ -196,19 +212,32 @@ def get_channel_cookie_file(channel_id):
     """
     Resolves account-specific cookie file for Option 2:
     e.g. cookies/healthy_diet_cookies.txt for @gudtree_
-         cookies/trading_pulse_cookies.txt for @trading_road_
+         cookies/trading_road24_cookies.txt for @trading_road_
          cookies/viral_finds_cookies.txt for @trending_road
-         cookies/startup_road_cookies.txt for @startup_road
+         cookies/thestartup_street_cookies.txt for @startup_road
     Falls back to root cookies.txt if account cookie not found.
     """
+    alias_map = {
+        "startup_road": "thestartup_street",
+        "startup": "thestartup_street",
+        "the_startuproad": "thestartup_street",
+        "trading_pulse": "trading_road24",
+        "trading_road": "trading_road24",
+        "the_loan_road": "theloan_road",
+        "loan_road": "theloan_road",
+        "marketing_road": "marketing_road24",
+        "trending_road": "viral_finds"
+    }
+    canonical_id = alias_map.get(channel_id, channel_id)
     candidates = [
+        f"cookies/{canonical_id}_cookies.txt",
         f"cookies/{channel_id}_cookies.txt",
-        f"cookies_{channel_id}.txt",
-        f"{channel_id}_cookies.txt",
+        f"cookies_{canonical_id}.txt",
+        f"{canonical_id}_cookies.txt",
         COOKIE_FILE
     ]
     for c in candidates:
-        if os.path.exists(c):
+        if os.path.exists(c) and os.path.getsize(c) > 10:
             return c
     return COOKIE_FILE
 
@@ -285,6 +314,8 @@ def mark_scouted(shortcode, creator, reel_url, views_str="", niche=""):
 
 def is_shortcode_scouted(shortcode):
     """Checks if reel was already scouted or processed across any channel DB."""
+    if not shortcode:
+        return False
     # Check scouted_reels
     if os.path.exists("reels_history.db"):
         try:
@@ -298,29 +329,14 @@ def is_shortcode_scouted(shortcode):
         except:
             pass
 
-    # Check processed_reels in all DBs
-    db_paths = [
-        "reels_history.db",
-        "politics_history.db",
-        "databases/thestartup_street_history.db",
-        "databases/theloan_road_history.db",
-        "databases/startup_road_history.db",
-        "databases/healthy_diet_history.db",
-        "databases/trading_pulse_history.db",
-        "databases/viral_finds_history.db"
-    ]
-    for db_name in db_paths:
-        if os.path.exists(db_name):
-            try:
-                conn = sqlite3.connect(db_name)
-                c = conn.cursor()
-                c.execute("SELECT 1 FROM processed_reels WHERE shortcode = ?", (shortcode,))
-                if c.fetchone():
-                    conn.close()
-                    return True
-                conn.close()
-            except:
-                pass
+    # Check processed_reels dynamically across all channel DBs
+    try:
+        from core.database import is_reel_processed_globally
+        if is_reel_processed_globally(shortcode):
+            return True
+    except Exception:
+        pass
+
     return False
 
 def parse_views_count(view_text):
@@ -337,6 +353,214 @@ def parse_views_count(view_text):
     except:
         pass
     return 0
+
+def scout_batch_viral_reels(channel_id, target_count=30, exclude_shortcodes=None):
+    """
+    Directly scouts up to target_count fresh viral reels from top niche creators
+    using a single, ultra-fast, lightweight Chromium session (blocking images/media).
+    Returns: list of candidate dicts
+      [{"shortcode": code, "url": f"https://www.instagram.com/reel/{code}/", "creator": creator, "views": card_text}, ...]
+    """
+    alias_map = {
+        "startup_road": "thestartup_street",
+        "startup": "thestartup_street",
+        "the_startuproad": "thestartup_street",
+        "trading_pulse": "trading_road24",
+        "trading_road": "trading_road24",
+        "the_loan_road": "theloan_road",
+        "loan_road": "theloan_road",
+        "trending_road": "viral_finds",
+        "marketing_road": "marketing_road24"
+    }
+    canon_id = alias_map.get(channel_id, channel_id)
+    profile = NICHE_DISCOVERY_PROFILES.get(canon_id) or NICHE_DISCOVERY_PROFILES.get(channel_id)
+    if not profile:
+        print(f"❌ No niche discovery profile found for [{channel_id}].")
+        return []
+
+    display_name = profile.get("display_name", channel_id)
+    from core.blacklist_registry import is_creator_blacklisted
+    channel_bl = {b.strip().lower() for b in profile.get("blacklist_creators", [])}
+    creators = [
+        c for c in profile.get("creators", [])
+        if not is_creator_blacklisted(c, channel_bl)[0]
+    ]
+    random.shuffle(creators)
+
+    cookie_file = get_channel_cookie_file(channel_id)
+    cookies = parse_cookie_file(cookie_file)
+
+    excluded = set(exclude_shortcodes or [])
+
+    # ⚡ 10x FAST CONCURRENT HUNTER (parallel tabs + strict creator diversity + high-comment priority)
+    min_comments = 150
+    min_views = 25000
+    ch_cfg = None
+    try:
+        from core.config_manager import get_channel_config
+        ch_cfg = get_channel_config(channel_id)
+        hs = ch_cfg.get("hunting_settings", {})
+        min_comments = int(hs.get("min_comments", 150))
+        min_views = int(hs.get("min_views", 25000))
+    except Exception:
+        pass
+
+    fast_results = []
+    try:
+        from core.fast_hunter import fast_hunt_niche_batch
+        fast_results = fast_hunt_niche_batch(
+            channel_id=channel_id,
+            display_name=display_name,
+            creators=creators,
+            cookies=cookies,
+            exclude_shortcodes=excluded,
+            is_scouted_fn=is_shortcode_scouted,
+            target_count=target_count,
+            min_comments=min_comments,
+            min_views=min_views,
+        ) or []
+    except Exception as e_fast:
+        print(f"⚠️ [Fast Hunter fallback to sequential]: {e_fast}")
+
+    # Also top up using config's Indian CTA keywords & hashtags via niche_hunter if deficit remains
+    if len(fast_results) < target_count and ch_cfg:
+        try:
+            from core.niche_hunter import hunt_niche_reels
+            deficit = target_count - len(fast_results)
+            kw_results = hunt_niche_reels(ch_cfg, target_count=deficit, headless=True) or []
+            seen_fast = {x["shortcode"] for x in fast_results}
+            for item in kw_results:
+                sc = item.get("shortcode")
+                if sc and sc not in seen_fast and sc not in excluded:
+                    fast_results.append({
+                        "shortcode": sc,
+                        "creator": item.get("creator", "creator"),
+                        "niche": channel_id,
+                        "url": item.get("url") or f"https://www.instagram.com/reel/{sc}/",
+                        "views": item.get("views_text", "Keyword Hunt"),
+                        "source": f"Keyword/Hashtag ({item.get('source_query', '')})"
+                    })
+                    seen_fast.add(sc)
+        except Exception as e_kw:
+            print(f"⚠️ [Keyword/Hashtag top-up notice]: {e_kw}")
+
+    if fast_results and len(fast_results) >= min(target_count, 3):
+        return fast_results[:target_count]
+
+    discovered = []
+    discovered_codes = set()
+    # CREATOR DIVERSITY: Up to 3 viral reels per creator to balance speed & variety
+    max_per_creator = 3
+
+    chromium_args = [
+        "--disable-dev-shm-usage",
+        "--no-sandbox",
+        "--disable-gpu",
+        "--disable-software-rasterizer",
+        "--renderer-process-limit=2",
+        "--blink-settings=imagesEnabled=false",
+        "--mute-audio",
+        "--disable-background-networking"
+    ]
+
+    print(f"🔍 [Batch Niche Scout] Hunting up to {target_count} viral reels for [{display_name}]...")
+    browser = None
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True, args=chromium_args)
+            ctx = browser.new_context(
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                viewport={"width": 1280, "height": 900}
+            )
+            if cookies:
+                ctx.add_cookies(cookies)
+            page = ctx.new_page()
+
+            def block_heavy_assets(route):
+                if route.request.resource_type in ["image", "media", "font"]:
+                    route.abort()
+                else:
+                    route.continue_()
+            page.route("**/*", block_heavy_assets)
+
+            for creator in creators:
+                if len(discovered) >= target_count:
+                    break
+
+                creator_count = 0
+                try:
+                    url = f"https://www.instagram.com/{creator}/reels/"
+                    page.goto(url, timeout=12000, wait_until='domcontentloaded')
+                    try:
+                        page.wait_for_selector('a[href*="/reel/"]', timeout=4000)
+                    except:
+                        pass
+                    time.sleep(0.5)
+                    if "/suspended" in page.url or "/challenge" in page.url:
+                        print("⚠️ Cookie session challenged. Clearing cookies to continue public scouting...")
+                        ctx.clear_cookies()
+                        page.goto(url, timeout=12000, wait_until='domcontentloaded')
+                        try:
+                            page.wait_for_selector('a[href*="/reel/"]', timeout=4000)
+                        except:
+                            pass
+                        time.sleep(0.5)
+
+                    links = page.query_selector_all('a[href*="/reel/"]')
+                    if len(links) < 12:
+                        page.evaluate("window.scrollBy(0, 900)")
+                        time.sleep(0.8)
+                        links = page.query_selector_all('a[href*="/reel/"]')
+
+                    for link in links[:24]:
+                        href = link.get_attribute("href")
+                        if not href or "/reel/" not in href:
+                            continue
+
+                        code = href.split("/reel/")[1].split("/")[0].strip()
+                        if not code or code in discovered_codes or code in excluded or is_shortcode_scouted(code):
+                            continue
+
+                        card_text = link.inner_text().strip().replace('\n', ' ')
+                        views_num = parse_views_count(card_text)
+
+                        is_viral = False
+                        if 'M' in card_text.upper():
+                            is_viral = True
+                        elif 'K' in card_text.upper() and views_num >= 20_000:
+                            is_viral = True
+                        elif views_num >= 20_000 or not card_text:
+                            is_viral = True
+
+                        if is_viral:
+                            discovered.append({
+                                "shortcode": code,
+                                "creator": creator,
+                                "niche": channel_id,
+                                "url": f"https://www.instagram.com/reel/{code}/",
+                                "views": card_text or "Viral",
+                                "source": f"Self-Hunt (@{creator})"
+                            })
+                            discovered_codes.add(code)
+                            creator_count += 1
+                            print(f"  🔥 [{len(discovered)}/{target_count}] Found: @{creator} -> {code} ({card_text})")
+
+                            if len(discovered) >= target_count or creator_count >= max_per_creator:
+                                break
+                except Exception as e_cr:
+                    pass
+
+            browser.close()
+    except Exception as e_scout:
+        print(f"⚠️ [Batch Scout Error] {e_scout}")
+    finally:
+        if browser:
+            try: browser.close()
+            except: pass
+        gc.collect()
+
+    print(f"✅ [Batch Niche Scout] Sourced {len(discovered)} fresh viral candidates for [{display_name}].")
+    return discovered
 
 def scout_and_send_single_account(channel_id, target_count=10, notify_telegram=True):
     """

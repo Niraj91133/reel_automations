@@ -72,7 +72,21 @@ CHANNEL_THEMES = {
         "border_color": (59, 130, 246),  # Royal Blue #3b82f6
         "badge_bg": (59, 130, 246),
         "badge_text": "💳 THE LOAN ROAD • REEL SPOTLIGHT",
-        "handle": "@theloan_road"
+        "handle": "@the_loan_road"
+    },
+    "trading_road24": {
+        "bg_color": (9, 13, 22),         # Deep Navy #090d16
+        "border_color": (14, 165, 233),   # Cyan Blue #0ea5e9
+        "badge_bg": (14, 165, 233),
+        "badge_text": "📈 TRADING ROAD • REEL SPOTLIGHT",
+        "handle": "@trading_road_"
+    },
+    "marketing_road24": {
+        "bg_color": (15, 23, 42),       # Slate Dark #0f172a
+        "border_color": (0, 102, 255),    # Vibrant Electric Blue #0066FF
+        "badge_bg": (0, 102, 255),
+        "badge_text": "📱 MARKETING ROAD • REEL SPOTLIGHT",
+        "handle": "@marketing_road24"
     }
 }
 

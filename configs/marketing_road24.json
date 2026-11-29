@@ -16,20 +16,26 @@
     "dm_target_chat": "im_raaaj_",
     "hunt_target_daily": 30,
     "min_views": 25000,
+    "min_comments": 150,
+    "preferred_comments": 500,
     "prioritize_comment_cta": true,
     "require_comment_cta": true,
+    "only_indian": true,
+    "language": "hi",
     "keywords": [
-      "digital marketing tips hindi",
-      "meta ads hindi",
-      "instagram growth tips hindi",
-      "marketing strategy hindi",
-      "online business marketing"
+      "digital marketing hindi comment",
+      "meta ads hindi comment",
+      "instagram growth hindi comment",
+      "ai tools hindi comment",
+      "freelancing india comment",
+      "marketing strategy india dm"
     ],
     "hashtags": [
+      "#digitalmarketingindia",
       "#digitalmarketinghindi",
       "#metaadshindi",
-      "#growthhackinghindi",
-      "#marketingstrategy"
+      "#instagramgrowthindia",
+      "#aitoolshindi"
     ],
     "cookie_file": "cookies/marketing_road24_cookies.txt"
   },
@@ -50,11 +56,11 @@
       255,
       255
     ],
-    "daily_post_limit": 30
+    "daily_post_limit": 9
   },
   "schedule_settings": {
     "start_hour": 6,
-    "end_hour": 21,
-    "interval_minutes": 30
+    "end_hour": 22,
+    "interval_minutes": 115
   }
 }

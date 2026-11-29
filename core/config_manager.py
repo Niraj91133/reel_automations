@@ -38,12 +38,15 @@ def get_channel_config(channel_id):
     alias_map = {
         "startup_road": "thestartup_street",
         "startup": "thestartup_street",
-        "trading_pulse": "trading_pulse",
-        "trading_road": "trading_pulse",
+        "the_startuproad": "thestartup_street",
+        "trading_pulse": "trading_road24",
+        "trading_road": "trading_road24",
+        "trading": "trading_road24",
         "loan_road": "theloan_road",
-        "thestartup_streett": "thestartup_street",
+        "the_loan_road": "theloan_road",
         "trending_road": "viral_finds",
-        "trending": "viral_finds"
+        "trending": "viral_finds",
+        "marketing_road": "marketing_road24"
     }
     resolved_id = alias_map.get(channel_id, channel_id)
     config_file = CONFIGS_DIR / f"{resolved_id}.json"
@@ -51,7 +54,17 @@ def get_channel_config(channel_id):
         # Fallback to direct channel_id if alias file not found
         config_file = CONFIGS_DIR / f"{channel_id}.json"
     if not config_file.exists():
-        raise FileNotFoundError(f"Config file not found for channel: {channel_id} at {config_file}")
+        print(f"⚠️ [Config Warning] Config file not found for channel '{channel_id}' at {config_file}. Skipping channel.")
+        return {
+            "channel_id": channel_id,
+            "enabled": False,
+            "display_name": channel_id,
+            "credentials": {},
+            "runtime": {
+                "workspace_dir": str(WORKSPACES_DIR / channel_id),
+                "db_path": str(DATABASES_DIR / f"{channel_id}_history.db")
+            }
+        }
 
     with open(config_file, "r", encoding="utf-8") as f:
         config = json.load(f)

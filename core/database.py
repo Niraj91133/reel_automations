@@ -19,6 +19,10 @@ class ChannelDatabase:
         conn.execute("PRAGMA busy_timeout=5000;")
         return conn
 
+    def get_connection(self):
+        """Public connection accessor for external callers."""
+        return self._get_connection()
+
     def _init_db(self):
         conn = self._get_connection()
         try:
@@ -97,14 +101,15 @@ class ChannelDatabase:
     def mark_reel_hunted(self, shortcode, creator="", source_query="", views_text="", has_comment_cta=0, sent_to_raj=1):
         conn = self._get_connection()
         try:
+            now_ist = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             with conn:
                 conn.execute(
                     """
                     INSERT OR REPLACE INTO hunted_reels 
                     (shortcode, creator, source_query, views_text, has_comment_cta, sent_to_raj, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (shortcode, creator or "", source_query or "", views_text or "", int(has_comment_cta), int(sent_to_raj))
+                    (shortcode, creator or "", source_query or "", views_text or "", int(has_comment_cta), int(sent_to_raj), now_ist)
                 )
             return True
         except Exception as e:
@@ -127,13 +132,14 @@ class ChannelDatabase:
     def mark_reel_processed(self, shortcode, username, title, permalink=None):
         conn = self._get_connection()
         try:
+            now_ist = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             with conn:
                 conn.execute(
                     """
                     INSERT OR REPLACE INTO processed_reels (shortcode, username, title, permalink, created_at)
-                    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    VALUES (?, ?, ?, ?, ?)
                     """,
-                    (shortcode, username or "creator", title or "", permalink or "")
+                    (shortcode, username or "creator", title or "", permalink or "", now_ist)
                 )
             return True
         except Exception as e:
@@ -148,7 +154,7 @@ class ChannelDatabase:
             cursor = conn.cursor()
             today_prefix = datetime.now().strftime("%Y-%m-%d")
             cursor.execute(
-                "SELECT COUNT(*) FROM processed_reels WHERE created_at LIKE ?",
+                "SELECT COUNT(*) FROM processed_reels WHERE created_at LIKE ? AND permalink LIKE 'http%'",
                 (f"{today_prefix}%",)
             )
             return cursor.fetchone()[0]
@@ -177,7 +183,7 @@ class ChannelDatabase:
         try:
             cursor = conn.cursor()
             cursor.execute(
-                "SELECT shortcode, username, title, permalink, created_at FROM processed_reels ORDER BY id DESC LIMIT ?",
+                "SELECT shortcode, username, title, permalink, created_at FROM processed_reels WHERE permalink LIKE 'http%' ORDER BY id DESC LIMIT ?",
                 (limit,)
             )
             return cursor.fetchall()
@@ -246,3 +252,82 @@ class ChannelDatabase:
             return row[0] if row else 0
         finally:
             conn.close()
+
+    def is_reel_processed_globally(self, shortcode):
+        """Checks if this reel was processed on this channel OR any other channel."""
+        return is_reel_processed_globally(shortcode)
+
+
+def get_all_database_paths():
+    """Returns absolute paths to all channel history databases."""
+    import glob
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    db_dir = os.path.join(base_dir, "databases")
+    return glob.glob(os.path.join(db_dir, "*_history.db"))
+
+
+def is_reel_processed_globally(shortcode):
+    """
+    Checks if a shortcode has been processed/published on ANY channel database.
+    Prevents cross-channel duplicate postings.
+    """
+    if not shortcode:
+        return False
+    
+    db_paths = get_all_database_paths()
+    for db_path in db_paths:
+        try:
+            conn = sqlite3.connect(db_path, timeout=5.0)
+            try:
+                cur = conn.cursor()
+                cur.execute("SELECT id FROM processed_reels WHERE shortcode = ?", (shortcode,))
+                if cur.fetchone() is not None:
+                    return True
+            finally:
+                conn.close()
+        except Exception:
+            continue
+    return False
+
+
+def get_all_queued_shortcodes():
+    """
+    Scans all channel queue directories (C:/reel_cache/*/tomorrow_reels/ready_*.json)
+    and returns a set of all shortcodes currently baked in queues across all channels.
+    Prevents queue slot duplication and multi-slot duplicate baking.
+    """
+    import glob
+    import json
+    queued = set()
+    root_cache = "C:/reel_cache"
+    if not os.path.exists(root_cache):
+        return queued
+
+    pattern = os.path.join(root_cache, "*", "tomorrow_reels", "ready_*.json")
+    for jf in glob.glob(pattern):
+        if "archive" in jf or "claiming_" in os.path.basename(jf):
+            continue
+        try:
+            with open(jf, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                sc = data.get("shortcode")
+                if sc:
+                    queued.add(sc)
+        except Exception:
+            continue
+    return queued
+
+
+def is_shortcode_used_anywhere(shortcode):
+    """
+    Returns True if shortcode has already been published globally OR is currently queued.
+    Ultimate idempotency guard before hunting, baking, or posting.
+    """
+    if not shortcode:
+        return True
+    if is_reel_processed_globally(shortcode):
+        return True
+    if shortcode in get_all_queued_shortcodes():
+        return True
+    return False
+

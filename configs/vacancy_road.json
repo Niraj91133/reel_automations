@@ -1,0 +1,61 @@
+{
+  "channel_id": "vacancy_road",
+  "display_name": "Vacancy Road",
+  "instagram_username": "vacancy_road",
+  "category": "jobs",
+  "description": "Latest Indian Job Vacancies, Government Jobs, Private MNC Hiring, Work From Home & Freshers Recruitment Updates in Hindi",
+  "enabled": true,
+  "credentials": {
+    "gemini_api_key": "${GEMINI_API_KEY}",
+    "instagram_account_id": "17841443563537689",
+    "page_access_token": "EAAhE6xjRCjsBTKHyqZAFARmv22oylaqrSgmZAh9TtjFS624GqMpTcmAqtZCdJJWRShQElIe9VJWlZActkjDmjTKMpLsIWP3IX0XH0epOqvxAy2KFvJJ4NgLgvZC3Q368ZB5b114Y8UOFNZBmTdytZBlrUJplmthbNMTIciMKHvZCSj9fzDyL2RcyY9UZAiIJzcF9V62szR",
+    "telegram_bot_token": "8149202459:AAGRZBE4uZY7UXUV4HySazIuc-M5V2hHK8A",
+    "telegram_chat_id": "711598335"
+  },
+  "hunting_settings": {
+    "dm_target_chat": "im_raaaj_",
+    "hunt_target_daily": 10,
+    "min_views": 25000,
+    "min_comments": 200,
+    "prioritize_comment_cta": true,
+    "require_comment_cta": true,
+    "keywords": [
+      "indian job vacancy 2026 comment apply",
+      "work from home jobs india hindi comment",
+      "govt job vacancy latest india comment link",
+      "freshers hiring mnc india comment",
+      "sarkari naukri update hindi comment"
+    ],
+    "hashtags": [
+      "#indianjobs",
+      "#jobvacancy",
+      "#sarkarinaukri",
+      "#workfromhomeindia",
+      "#freshersjobs"
+    ],
+    "cookie_file": "cookies/vacancy_road_cookies.txt"
+  },
+  "content_settings": {
+    "default_hook_pill": "JOB ALERT INDIA",
+    "tag_text": "VACANCY ROAD:",
+    "first_comment_template": "Is job ki official apply link, eligibility & salary details chahiye? Comment 'APPLY' aur main aapko turant details bhej dunga! 💼📩",
+    "theme_color_primary": [
+      37,
+      99,
+      235,
+      255
+    ],
+    "theme_color_accent": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "daily_post_limit": 9
+  },
+  "schedule_settings": {
+    "start_hour": 6,
+    "end_hour": 22,
+    "interval_minutes": 115
+  }
+}

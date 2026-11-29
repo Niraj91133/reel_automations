@@ -13,10 +13,10 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from core.config_manager import get_channel_config
-from core.database import ChannelDatabase
+from core.database import ChannelDatabase, is_reel_processed_globally, get_all_queued_shortcodes
 from core.ai_service import analyze_reel_for_channel
 from core.video_engine import render_channel_video
-from scraper import download_reel_video
+from core.downloader import download_reel_video
 
 AUTOPILOT_CHANNELS = [
     ("thestartup_street", "🚀 Startup Road", "@startup_road"),
@@ -25,7 +25,8 @@ AUTOPILOT_CHANNELS = [
     ("healthy_diet", "🥗 Gud Tree", "@gudtree_"),
     ("marketing_road24", "📱 Marketing Road 24", "@marketing_road24"),
     ("viral_finds", "🛍️ Trending Road", "@trending_road"),
-    ("trading_pulse", "📈 Trading Road", "@trading_road_")
+    ("trading_pulse", "📈 Trading Road", "@trading_road_"),
+    ("vacancy_road", "💼 Vacancy Road", "@vacancy_road")
 ]
 
 def prebake_channel_reels(channel_id, count=30):
@@ -43,7 +44,7 @@ def prebake_channel_reels(channel_id, count=30):
     print(f"🌙 [10 PM - 02 AM EDITING WINDOW] Pre-baking {count} Reels for: {display_name}")
     print(f"========================================================")
 
-    # 0. Clean up / archive any already-processed reels from queue_dir
+    # 0. Clean up / archive any already-processed reels globally or redundant slots
     arch_dir = os.path.join(queue_dir, "archive")
     os.makedirs(arch_dir, exist_ok=True)
     for vf in glob.glob(os.path.join(queue_dir, "ready_*.mp4")):
@@ -52,111 +53,98 @@ def prebake_channel_reels(channel_id, count=30):
             try:
                 with open(mf, 'r', encoding='utf-8') as jf:
                     sc = json.load(jf).get("shortcode")
-                if sc and db.is_reel_processed(sc):
+                if sc and (db.is_reel_processed(sc) or is_reel_processed_globally(sc)):
+                    print(f"📦 [Prebake Cleanup] Shortcode {sc} was already processed globally! Archiving {os.path.basename(vf)}")
                     shutil.move(vf, os.path.join(arch_dir, os.path.basename(vf)))
                     shutil.move(mf, os.path.join(arch_dir, os.path.basename(mf)))
             except:
                 pass
 
-    # 1. BRUTAL 4-TIER REEL SOURCING PIPELINE (Applies to ALL Channels)
-    candidates = []
-    approved_codes = set()
-    target_pool = max(count * 3, count + 20)
-
-    # TIER 1: GOOGLE SHEET PRIORITY FEED (Universal Multi-Channel Routing)
-    # 1. @sundari_ki_lucy  -> @gudtree_ (Gudtree tab)
-    # 2. @startupwithram   -> @marketing_road24 (Marketing_Road tab)
-    # 3. @vivek2000__      -> @the_loan_road (Vivek2000 tab)
-    try:
-        from core.google_sheet_source import fetch_reels_from_google_sheet
-        sheet_reels = fetch_reels_from_google_sheet(channel_id, max_count=max(30, count * 3))
-        if sheet_reels:
-            for r in sheet_reels:
-                sc = r.get("shortcode")
-                if sc and sc not in approved_codes and not db.is_reel_processed(sc):
-                    candidates.append((sc, r.get("creator", "sheet_creator"), r.get("views", "Sheet Approved")))
-                    approved_codes.add(sc)
-            print(f"🎯 [{display_name}] Sourced {len(candidates)} reels directly from Google Sheet!")
-    except Exception as e_sheet:
-        print(f"Note on Google Sheet fetch for {display_name}: {e_sheet}")
-
-    # TIER 1.5: Secondary Raj DM Check (Fallback for Marketing & Startup if sheet has deficit)
-    if len(candidates) < count and channel_id in ("marketing_road24", "thestartup_street"):
-        dm_target = config.get("hunting_settings", {}).get("dm_target_chat") or config.get("content_settings", {}).get("dm_target_chat", "im_raaaj_")
-        print(f"📥 [Tier 1.5: Raj DM Check] Checking @{dm_target} chat for [{display_name}]...")
-        try:
-            from core.niche_hunter import fetch_approved_reels_from_raj
-            approved = fetch_approved_reels_from_raj(config, max_count=count)
-            if approved:
-                for r in approved:
-                    sc = r.get("shortcode")
-                    if sc and sc not in approved_codes and not db.is_reel_processed(sc):
-                        candidates.append((sc, r.get("creator", "approved_creator"), "Raj Approved"))
-                        approved_codes.add(sc)
-                print(f"🎯 [{display_name}] Raj approved {len(candidates)} reels from chat!")
-        except Exception as e:
-            print(f"Note on Raj DM fetch for {display_name}: {e}")
-
-    # TIER 2: AUTO-FALLBACK: Auto-fill pool with at least 15 candidates so download/compliance failures never starve the baker!
-    min_pool_required = max(15, count * 2)
-    if len(candidates) < min_pool_required:
-        deficit = min_pool_required - len(candidates)
-        print(f"ℹ️ [{display_name} Auto-Fallback] Pool has {len(candidates)}/{min_pool_required}. Pulling up to {deficit} reels from DB hunted pool...")
-        pool_candidates = db.get_unprocessed_hunted_reels(limit=deficit * 3)
-        for sc, cr, vw in pool_candidates:
-            if sc not in approved_codes and not db.is_reel_processed(sc):
-                candidates.append((sc, cr, vw))
-                approved_codes.add(sc)
-            if len(candidates) >= min_pool_required:
-                break
-
-    # TIER 3: LIVE NICHE CREATOR SCOUT (If DB pool runs low)
-    if len(candidates) < count:
-        needed = count - len(candidates)
-        print(f"⚡ [{display_name} Tier 3 Live Scout] Pool has deficit of {needed}. Triggering Live Niche Scout...")
-        try:
-            from core.full_autopilot import scout_single_viral_reel_for_channel
-            scout_attempts = 0
-            while len(candidates) < count and scout_attempts < (needed * 2 + 5):
-                scout_attempts += 1
-                c = scout_single_viral_reel_for_channel(channel_id)
-                if c:
-                    sc = c.get("shortcode")
-                    if sc and sc not in approved_codes and not db.is_reel_processed(sc):
-                        candidates.append((sc, c.get("creator", "creator"), c.get("views", "Viral Live Scout")))
-                        approved_codes.add(sc)
-                        print(f"   + Live Scouted for {display_name}: {sc} (by @{c.get('creator')})")
-                time.sleep(1.5)
-        except Exception as e:
-            print(f"Tier 3 Scout notice for {display_name}: {e}")
-
-    # TIER 4: EMERGENCY ARCHIVE FALLBACK (Guarantees count never drops below target)
-    if len(candidates) < count:
-        print(f"🚨 [{display_name} Tier 4 Emergency] Borrowing from general viral archive...")
-        try:
-            import sqlite3
-            conn_general = sqlite3.connect("reels_history.db")
-            cg = conn_general.cursor()
-            cg.execute("SELECT shortcode, creator, views_str FROM scouted_reels ORDER BY scouted_at DESC LIMIT 80")
-            for sc, cr, vw in cg.fetchall():
-                if sc not in approved_codes and not db.is_reel_processed(sc):
-                    candidates.append((sc, cr, vw or "Viral Archive"))
-                    approved_codes.add(sc)
-                if len(candidates) >= count:
-                    break
-            conn_general.close()
-        except Exception as e:
-            print(f"Tier 4 Emergency notice: {e}")
-
-    print(f"🔒 [FINAL GUARANTEE] {len(candidates)} Candidates Queued for {display_name} (Target: {count} Baked)!")
-
-    # Identify which slots (1..count) are already filled with unposted videos
+    # Deduplicate multiple files for the same slot or repeated shortcodes in queue
     existing_slots = {}
-    for f in glob.glob(os.path.join(queue_dir, "ready_*.mp4")):
+    seen_queued_codes = set()
+    for f in sorted(glob.glob(os.path.join(queue_dir, "ready_*.mp4"))):
+        if f.endswith(".tg_comp.mp4") or "claiming_" in os.path.basename(f):
+            continue
+        mf = f.rsplit(".", 1)[0] + ".json"
+        if not os.path.exists(mf):
+            continue
+        try:
+            with open(mf, 'r', encoding='utf-8') as jf:
+                sc = json.load(jf).get("shortcode")
+        except:
+            sc = None
+
         b = os.path.basename(f)
         parts = b.split("_")
         if len(parts) >= 2 and parts[1].isdigit():
-            existing_slots[int(parts[1])] = f
+            slot_num = int(parts[1])
+            # If this slot is already occupied, OR this shortcode is already in another slot: archive duplicate!
+            if slot_num in existing_slots or (sc and sc in seen_queued_codes):
+                print(f"⚠️ [Queue Deduplication] Redundant queued file detected ({b}, sc={sc}). Moving to archive.")
+                shutil.move(f, os.path.join(arch_dir, b))
+                if os.path.exists(mf):
+                    shutil.move(mf, os.path.join(arch_dir, os.path.basename(mf)))
+                continue
+
+            existing_slots[slot_num] = f
+            if sc:
+                seen_queued_codes.add(sc)
+
+    # 1. DEFINITIVE 4-TIER WATERFALL SOURCING PIPELINE
+    # Step 1: Google Sheet -> Step 2: Lucy & Raj Chat -> Step 3: Imraaj Chat -> Step 4: Self Hunt
+    candidates = []
+    # Collect all shortcodes currently baked in ANY channel's queue to guarantee 0 collisions
+    all_queued = get_all_queued_shortcodes()
+    approved_codes = set(all_queued).union(seen_queued_codes)
+    # In Phase 2, Google Sheet was already filled by Phase 1; pull ample pool to survive duration/niche filters
+    target_pool = max(count * 5, 30)
+
+    try:
+        from core.hunt_and_post_workflow import gather_reels_waterfall
+        wf_reels = gather_reels_waterfall(channel_id, target_count=target_pool)
+        for r in wf_reels:
+            sc = r.get("shortcode")
+            if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc):
+                candidates.append((sc, r.get("creator", "creator"), r.get("views", "Workflow Sourced")))
+                approved_codes.add(sc)
+        print(f"🎯 [{display_name}] Sourced {len(candidates)} reels via Hunt & Post Waterfall!")
+    except Exception as e_wf:
+        print(f"Workflow sourcing notice for {display_name}: {e_wf}")
+
+    # Fallback to DB hunted pool if deficit remains
+    if len(candidates) < count:
+        deficit = count - len(candidates)
+        pool_candidates = db.get_unprocessed_hunted_reels(limit=deficit * 2)
+        for sc, cr, vw in pool_candidates:
+            if sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc):
+                candidates.append((sc, cr, vw))
+                approved_codes.add(sc)
+            if len(candidates) >= count:
+                break
+
+    # 🎯 STRICT CREATOR DIVERSITY ENFORCEMENT: Max 1 reel per creator across 30 daily slots
+    diverse_candidates = []
+    seen_creators = set()
+    overflow_candidates = []
+
+    for sc, cr, vw in candidates:
+        cr_clean = (cr or "").strip().lower()
+        if cr_clean and cr_clean not in ("creator", "sheet_creator", "unknown", ""):
+            if cr_clean not in seen_creators:
+                seen_creators.add(cr_clean)
+                diverse_candidates.append((sc, cr, vw))
+            else:
+                overflow_candidates.append((sc, cr, vw))
+        else:
+            diverse_candidates.append((sc, cr, vw))
+
+    # Prioritize diverse creators first, only backfill if fewer unique creators exist
+    candidates = diverse_candidates
+    if len(candidates) < count:
+        candidates.extend(overflow_candidates[:count - len(candidates)])
+
+    print(f"🔒 [FINAL GUARANTEE] {len(candidates)} Diverse Candidates Queued for {display_name} ({len(seen_creators)} unique creators, Target: {count} Baked)!")
 
     missing_slots = [s for s in range(1, count + 1) if s not in existing_slots]
     baked = []
@@ -170,6 +158,7 @@ def prebake_channel_reels(channel_id, count=30):
             break
 
         slot_idx = missing_slots[0]
+        approved_codes.add(shortcode)
         out_file = os.path.join(queue_dir, f"ready_{slot_idx:02d}_{shortcode}.mp4")
         meta_file = os.path.join(queue_dir, f"ready_{slot_idx:02d}_{shortcode}.json")
 
@@ -192,25 +181,52 @@ def prebake_channel_reels(channel_id, count=30):
             print(f"⚠️ Failed download for {shortcode}. Trying next candidate.")
             continue
 
-        # 🎯 BALANCED COMMENT ENGAGEMENT & AUTO-DM GUARD
+        # 🎯 STRICT META REEL DURATION GUARD (3s to 89s max)
+        try:
+            from core.video_engine import probe_video_stream_info
+            v_dur, _ = probe_video_stream_info(raw_video)
+            if v_dur is not None and (v_dur < 5.0 or v_dur > 89.0):
+                print(f"🛑 [Duration Guard REJECTED] Reel {shortcode} duration {v_dur:.1f}s violates Meta limit (5s - 89s). Discarding...")
+                try: os.remove(raw_video)
+                except: pass
+                db.mark_reel_processed(shortcode, creator, f"REJECTED_DURATION_{v_dur:.0f}s", "N/A")
+                continue
+        except Exception:
+            pass
+
+        # 🎯 STRICT HIGH-COMMENT & AUTO-DM CTA GUARD
+        hunt_cfg = config.get("hunting_settings", {})
+        min_comments_req = int(hunt_cfg.get("min_comments", 150))
         dl_comments = dl_meta.get("comment_count", 0) or 0
         dl_views = dl_meta.get("view_count", 0) or dl_meta.get("play_count", 0) or 0
         dl_desc = dl_meta.get("description", "") or ""
         dl_title = dl_meta.get("title", "") or ""
         dl_cta_present = any(sig in dl_desc.lower() for sig in [
-            "comment", "dm", "link in bio", "bhejo", "comment karo",
-            "type ", "drop a", "share karunga", "link dunga", "list chahiye",
-            "pdf chahiye", "guide", "strategy", "free", "setup", "rules", "ebook"
+            "comment", "comment karo", "comment '", "comment \"", "dm me", "dm karo",
+            "bhejo", "send you", "type ", "drop ", "share karunga", "link dunga",
+            "list chahiye", "pdf chahiye", "details chahiye", "link chahiye", "dm me bhej"
         ])
 
-        # Reject reels only if engagement is truly near-zero (< 5 comments) AND not viral (< 25K views) AND lacks comment CTA
-        if (0 < dl_comments < 5) and (dl_views < 25000) and not dl_cta_present:
-            print(f"🛑 [Comment Guard REJECTED] Reel {shortcode} has only {dl_comments} comments and lacks comment CTA. Discarding...")
+        # 1. Enforce high comment quantity whenever Instagram/yt-dlp exposes comment count
+        if dl_comments > 0 and dl_comments < min_comments_req:
+            print(f"🛑 [Comment Quantity Guard REJECTED] Reel {shortcode} has only {dl_comments} comments (Required: {min_comments_req}+). Discarding...")
             try:
                 if os.path.exists(raw_video):
                     os.remove(raw_video)
             except:
                 pass
+            db.mark_reel_processed(shortcode, creator, f"REJECTED_LOW_COMMENTS_{dl_comments}", "N/A")
+            continue
+
+        # 2. Reject reels with 0 comments and low views (< 10K) when no caption CTA exists
+        if dl_comments == 0 and (0 < dl_views < 10000) and not dl_cta_present:
+            print(f"🛑 [Comment Guard REJECTED] Reel {shortcode} has 0 comments, low views ({dl_views}), and no comment CTA. Discarding...")
+            try:
+                if os.path.exists(raw_video):
+                    os.remove(raw_video)
+            except:
+                pass
+            db.mark_reel_processed(shortcode, creator, "REJECTED_ZERO_COMMENTS", "N/A")
             continue
 
         try:
@@ -223,7 +239,9 @@ def prebake_channel_reels(channel_id, count=30):
                 original_title=dl_title
             )
             if ai_data.get("rejected"):
-                print(f"🛑 [AI Filter Rejected] Reel {shortcode}: {ai_data.get('reason')}. Trying next candidate...")
+                reason = ai_data.get("reason", "unknown")
+                print(f"🛑 [AI Filter Rejected] Reel {shortcode}: {reason}. Trying next candidate...")
+                db.mark_reel_processed(shortcode, creator, f"REJECTED_{reason}", "N/A")
                 continue
 
             hook_pill = ai_data.get("hook_pill", "KEY TAKEAWAY")

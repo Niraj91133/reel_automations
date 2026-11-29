@@ -8,11 +8,13 @@ echo   (Lightweight & Anti-Crash Mode: Max 90MB RAM)
 echo ========================================================
 echo.
 echo  Accounts Active:
-echo   [1] ALL 4 Accounts Sequentially (10 Reels Each with Cooldown)
+echo   [1] ALL 6 Accounts Sequentially (10 Reels Each with Cooldown)
 echo   [2] Startup Road Only (@startup_road - 10 Reels)
 echo   [3] Gudtree Only (@gudtree_ - 10 Reels)
 echo   [4] Trading Road Only (@trading_road_ - 10 Reels)
-echo   [5] Trending Road Only (@trending_road - 10 Reels)
+echo   [5] The Loan Road Only (@the_loan_road - 10 Reels)
+echo   [6] Marketing Road Only (@marketing_road24 - 10 Reels)
+echo   [7] Trending Road Only (@trending_road - 10 Reels)
 echo.
 echo  Sequential Safety:
 echo   * Each account runs in an isolated browser
@@ -22,12 +24,12 @@ echo   * Destination: @im_raaaj_ Instagram DM Chat
 echo ========================================================
 echo.
 
-set /p choice="Choose an option (1-5, or press Enter for ALL): "
+set /p choice="Choose an option (1-7, or press Enter for ALL): "
 
 if "%choice%"=="2" (
     echo.
     echo Running Startup Road (10 Reels)...
-    python core/niche_scout.py 10 startup_road
+    python core/niche_scout.py 10 thestartup_street
     goto done
 )
 if "%choice%"=="3" (
@@ -39,10 +41,22 @@ if "%choice%"=="3" (
 if "%choice%"=="4" (
     echo.
     echo Running Trading Road (10 Reels)...
-    python core/niche_scout.py 10 trading_pulse
+    python core/niche_scout.py 10 trading_road24
     goto done
 )
 if "%choice%"=="5" (
+    echo.
+    echo Running The Loan Road (10 Reels)...
+    python core/niche_scout.py 10 theloan_road
+    goto done
+)
+if "%choice%"=="6" (
+    echo.
+    echo Running Marketing Road (10 Reels)...
+    python core/niche_scout.py 10 marketing_road24
+    goto done
+)
+if "%choice%"=="7" (
     echo.
     echo Running Trending Road (10 Reels)...
     python core/niche_scout.py 10 viral_finds
@@ -50,7 +64,7 @@ if "%choice%"=="5" (
 )
 
 echo.
-echo Running ALL 4 Accounts Sequentially (10 Reels each)...
+echo Running ALL 6 Accounts Sequentially (10 Reels each)...
 python core/niche_scout.py 10 all
 
 :done

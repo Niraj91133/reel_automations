@@ -33,7 +33,7 @@ for ch_id, name, handle in CHANNELS:
         try:
             conn = sqlite3.connect(db_path)
             c = conn.cursor()
-            today_ist = (datetime.utcnow() + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+            today_ist = (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
             c.execute("SELECT created_at FROM processed_reels")
             for r in c.fetchall():
                 if r[0]:

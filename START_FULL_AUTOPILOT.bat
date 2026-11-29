@@ -9,7 +9,9 @@ echo  Accounts Active:
 echo   1. Startup Road (@startup_road)
 echo   2. Gudtree (@gudtree_)
 echo   3. Trading Road (@trading_road_)
-echo   4. Trending Road (@trending_road)
+echo   4. The Loan Road (@the_loan_road)
+echo   5. Marketing Road (@marketing_road24)
+echo   6. Trending Road (@trending_road)
 echo ========================================================
 echo  Safety Guardrails Active:
 echo   - FFmpeg CPU limited to 2 worker threads (prevents PC freezing)
@@ -18,8 +20,8 @@ echo   - Automatic 15s cooldown and RAM flush between accounts
 echo ========================================================
 echo.
 echo Choose Run Mode:
-echo   [1] 1 Reel per Account (Quick Daily Sweep - 4 Reels Total)
-echo   [2] 10 Reels per Account Sequentially (Full 40-Reel Batch)
+echo   [1] 1 Reel per Account (Quick Daily Sweep - 6 Reels Total)
+echo   [2] 10 Reels per Account Sequentially (Full 60-Reel Batch)
 echo   [3] Single Account Only (Startup Road)
 echo.
 
@@ -35,7 +37,7 @@ if "%mode%"=="2" (
 if "%mode%"=="3" (
     echo.
     echo Running Startup Road (10 Reels)...
-    python core/full_autopilot.py startup_road 10
+    python core/full_autopilot.py thestartup_street 10
     goto done
 )
 

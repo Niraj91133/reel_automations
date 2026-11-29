@@ -184,7 +184,10 @@ def render_channel_video(
     enc_name, enc_args = get_best_hardware_encoder()
 
     filter_complex = (
-        "[0:v]eq=contrast=1.03:brightness=0.01:saturation=1.03,scale=1080:1920:force_original_aspect_ratio=decrease:flags=fast_bilinear,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black[vid];"
+        "[0:v]setpts=PTS/1.04,crop=iw*0.95:ih*0.95:(iw-iw*0.95)/2:(ih-ih*0.95)/2,"
+        "eq=contrast=1.06:brightness=0.01:saturation=1.08,"
+        "scale=1080:1920:force_original_aspect_ratio=decrease:flags=fast_bilinear,"
+        "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black[vid];"
         "[vid][1:v]overlay=0:0:shortest=1[with_base];"
         "[2:v]fade=t=out:st=4.3:d=0.7:alpha=1[circle_faded];"
         "[with_base][circle_faded]overlay=0:0:enable='between(t,0,5)':shortest=1[v_out]"
@@ -192,11 +195,11 @@ def render_channel_video(
 
     duration_args = []
     if duration and duration > 0:
-        duration_args = ["-t", f"{duration:.3f}"]
+        duration_args = ["-t", f"{duration / 1.04:.3f}"]
 
     audio_inputs = []
     if has_audio:
-        audio_maps = ["-map", "0:a", "-af", "aresample=44100", "-c:a", "aac", "-b:a", "192k"]
+        audio_maps = ["-map", "0:a", "-af", "atempo=1.04,aresample=44100", "-c:a", "aac", "-b:a", "192k"]
     else:
         # Fallback silent audio track so Instagram accepts the reel cleanly without hanging
         audio_inputs = ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]

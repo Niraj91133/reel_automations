@@ -17,10 +17,13 @@ import json
 import glob
 import sqlite3
 import shutil
+import socket
 import urllib.request
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
 
 # Ensure root directory is in sys.path
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -71,18 +74,48 @@ class SentinelBot:
             "recent_log_anomalies": []
         }
 
-        # Check running processes
+        # Check running processes & dispatcher status
+        telemetry["dispatcher_active"] = False
         try:
-            import psutil
-            for p in psutil.process_iter(['pid', 'name', 'cmdline']):
-                cmd = p.info.get('cmdline') or []
-                cmd_str = " ".join(cmd)
-                if "run_all_4channels_tomorrow_dispatcher.py" in cmd_str:
-                    telemetry["dispatcher_active"] = True
-                    telemetry["dispatcher_pid"] = p.info.get('pid')
-                    break
-        except Exception as e:
-            telemetry["dispatcher_active"] = "unknown"
+            # 1. Socket check on port 54325
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            res = s.connect_ex(('127.0.0.1', 54325))
+            s.close()
+            if res == 0:
+                telemetry["dispatcher_active"] = True
+        except:
+            pass
+
+        # 2. Fallback pid file check
+        if not telemetry["dispatcher_active"]:
+            pid_file = BASE_DIR / "databases" / "locks" / "dispatcher.pid"
+            if pid_file.exists():
+                try:
+                    with open(pid_file, "r") as pf:
+                        dpid = int(pf.read().strip())
+                    import psutil
+                    if psutil.pid_exists(dpid):
+                        telemetry["dispatcher_active"] = True
+                        telemetry["dispatcher_pid"] = dpid
+                except:
+                    pass
+
+        # 3. Fallback psutil process iteration
+        if not telemetry["dispatcher_active"]:
+            try:
+                import psutil
+                for p in psutil.process_iter(['pid', 'name', 'cmdline']):
+                    try:
+                        cmd = p.info.get('cmdline') or []
+                        cmd_str = " ".join(cmd)
+                        if "run_all_4channels_tomorrow_dispatcher.py" in cmd_str:
+                            telemetry["dispatcher_active"] = True
+                            telemetry["dispatcher_pid"] = p.info.get('pid')
+                            break
+                    except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                        continue
+            except Exception:
+                pass
 
         # Check Disk & Cache Space
         try:
@@ -104,6 +137,13 @@ class SentinelBot:
             ch_telemetry = {
                 "display_name": display_name,
                 "handle": handle,
+                "cookie_status": "UNKNOWN",
+                "cookie_has_sessionid": False,
+                "circuit_breaker_locked": False,
+                "circuit_breaker_reason": "",
+                "circuit_breaker_remaining_mins": 0,
+                "duplicate_detected": False,
+                "duplicate_details": "",
                 "meta_token_status": "UNKNOWN",
                 "gemini_api_status": "UNKNOWN",
                 "gemini_latency_ms": 0,
@@ -123,7 +163,48 @@ class SentinelBot:
                 db_path = cfg.get("runtime", {}).get("db_path", "")
                 ws_dir = cfg.get("runtime", {}).get("workspace_dir", "")
 
-                # 1. Meta Graph API Ping
+                # 1. Instagram Playwright Cookie Authentication Check
+                cookie_path = BASE_DIR / "cookies" / f"{ch_id}_cookies.txt"
+                if not cookie_path.exists():
+                    ch_telemetry["cookie_status"] = "FILE_NOT_FOUND"
+                    ch_telemetry["cookie_has_sessionid"] = False
+                else:
+                    try:
+                        content = cookie_path.read_text(encoding="utf-8", errors="ignore")
+                        has_session = False
+                        for line in content.splitlines():
+                            if "sessionid" in line and not line.strip().startswith("#"):
+                                parts = line.strip().split()
+                                if len(parts) >= 2:
+                                    has_session = True
+                                    break
+                        if has_session:
+                            ch_telemetry["cookie_status"] = "ACTIVE_SESSION"
+                            ch_telemetry["cookie_has_sessionid"] = True
+                        else:
+                            ch_telemetry["cookie_status"] = "MISSING_SESSIONID"
+                            ch_telemetry["cookie_has_sessionid"] = False
+                    except Exception as e_ck:
+                        ch_telemetry["cookie_status"] = f"READ_ERR_{type(e_ck).__name__}"
+                        ch_telemetry["cookie_has_sessionid"] = False
+
+                # 2. Meta Iron Shield Circuit Breaker Status Check
+                cb_file = BASE_DIR / "databases" / "circuit_breaker_locks.json"
+                if cb_file.exists():
+                    try:
+                        with open(cb_file, "r", encoding="utf-8") as cbf:
+                            locks = json.load(cbf)
+                        lock_info = locks.get(ch_id)
+                        if lock_info:
+                            rem_sec = lock_info.get("unlock_epoch", 0) - time.time()
+                            if rem_sec > 0:
+                                ch_telemetry["circuit_breaker_locked"] = True
+                                ch_telemetry["circuit_breaker_reason"] = lock_info.get("reason", "Action block cooldown")
+                                ch_telemetry["circuit_breaker_remaining_mins"] = round(rem_sec / 60, 1)
+                    except Exception:
+                        pass
+
+                # 3. Meta Graph API Ping & Latency Check
                 if ig_id and page_token:
                     meta_url = f"https://graph.facebook.com/v21.0/{ig_id}?fields=username,media_count&access_token={page_token}"
                     t0 = time.time()
@@ -140,22 +221,70 @@ class SentinelBot:
                         ch_telemetry["meta_token_status"] = f"NET_ERR_{type(e_meta).__name__}"
                     ch_telemetry["meta_latency_ms"] = round((time.time() - t0) * 1000)
 
-                # 2. Dedicated Gemini API Key Ping
+                # 4. Live Duplicate Reel Detection (Audit last 6 posts via Graph API)
+                if ch_telemetry["meta_token_status"] == "ACTIVE_HEALTHY" and ig_id and page_token:
+                    try:
+                        media_url = f"https://graph.facebook.com/v21.0/{ig_id}/media?fields=id,caption,timestamp,permalink&limit=6&access_token={page_token}"
+                        req = urllib.request.Request(media_url)
+                        with urllib.request.urlopen(req, timeout=8) as m_resp:
+                            if m_resp.status == 200:
+                                m_data = json.loads(m_resp.read().decode('utf-8'))
+                                items = m_data.get("data", [])
+                                seen_hooks = {}
+                                for item in items:
+                                    cap = (item.get("caption") or "").strip().split("\n")[0][:45]
+                                    ts_str = item.get("timestamp")
+                                    # Only evaluate posts published within the last 24 hours
+                                    is_recent = True
+                                    if ts_str:
+                                        try:
+                                            from datetime import timezone
+                                            p_dt = datetime.fromisoformat(ts_str.replace("+0000", "+00:00"))
+                                            if (datetime.now(timezone.utc) - p_dt).total_seconds() > 86400:
+                                                is_recent = False
+                                        except Exception:
+                                            pass
+                                    if not is_recent:
+                                        continue
+
+                                    if cap and len(cap) > 10:
+                                        if cap in seen_hooks:
+                                            prev_item = seen_hooks[cap]
+                                            ch_telemetry["duplicate_detected"] = True
+                                            ch_telemetry["duplicate_details"] = f"Duplicate hook '{cap[:35]}...' (Post 1: {item.get('permalink')}, Post 2: {prev_item.get('permalink')})"
+                                            break
+                                        else:
+                                            seen_hooks[cap] = item
+                    except Exception:
+                        pass
+
+                # 5. Dedicated Gemini API Key Ping with Model Fallbacks
                 if gemini_key:
                     t0 = time.time()
-                    try:
-                        client = genai.Client(api_key=gemini_key)
-                        res = client.models.generate_content(
-                            model="gemini-3.1-flash-lite",
-                            contents="1"
-                        )
-                        if res and res.text:
-                            ch_telemetry["gemini_api_status"] = "ACTIVE_HEALTHY"
-                    except Exception as e_g:
-                        ch_telemetry["gemini_api_status"] = f"FAILED: {str(e_g)[:60]}"
+                    client = genai.Client(api_key=gemini_key)
+                    gem_ok = False
+                    for model_cand in ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-latest"]:
+                        try:
+                            res = client.models.generate_content(
+                                model=model_cand,
+                                contents="1"
+                            )
+                            if res and res.text:
+                                ch_telemetry["gemini_api_status"] = "ACTIVE_HEALTHY"
+                                gem_ok = True
+                                break
+                        except Exception as e_cand:
+                            err_str = str(e_cand)
+                            if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
+                                continue  # Try fallback model
+                            else:
+                                ch_telemetry["gemini_api_status"] = f"FAILED: {err_str[:60]}"
+                                break
+                    if not gem_ok and ch_telemetry["gemini_api_status"] == "UNKNOWN":
+                        ch_telemetry["gemini_api_status"] = "QUOTA_EXHAUSTED_ALL_MODELS"
                     ch_telemetry["gemini_latency_ms"] = round((time.time() - t0) * 1000)
 
-                # 3. Buffer & Queue Inventory (Burn rate calculation)
+                # 6. Buffer & Queue Inventory (Burn rate calculation)
                 q_dir = Path(ws_dir) / "tomorrow_reels"
                 if q_dir.exists():
                     ready_vids = list(q_dir.glob("ready_*.mp4"))
@@ -163,21 +292,21 @@ class SentinelBot:
                     # Each reel posts roughly every 30 minutes (0.5 hours)
                     ch_telemetry["predicted_buffer_lifespan_hours"] = round(len(ready_vids) * 0.5, 1)
 
-                # 4. History Database Stats
+                # 7. History Database Stats
                 if os.path.exists(db_path):
                     conn = sqlite3.connect(db_path)
                     c = conn.cursor()
-                    c.execute("SELECT count(*) FROM processed_reels WHERE created_at LIKE ?", (f"{datetime.now(timezone.utc).strftime('%Y-%m-%d')}%",))
+                    today_local = datetime.now().strftime("%Y-%m-%d")
+                    c.execute("SELECT count(*) FROM processed_reels WHERE created_at LIKE ?", (f"{today_local}%",))
                     ch_telemetry["today_posts_count"] = c.fetchone()[0]
                     c.execute("SELECT created_at FROM processed_reels ORDER BY id DESC LIMIT 1")
                     last_row = c.fetchone()
                     conn.close()
                     if last_row and last_row[0]:
                         try:
-                            last_utc = datetime.strptime(last_row[0], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
-                            last_ist = last_utc + timedelta(hours=5, minutes=30)
-                            ch_telemetry["last_post_time_ist"] = last_ist.strftime("%I:%M %p")
-                            diff_sec = (datetime.now(timezone.utc) - last_utc).total_seconds()
+                            last_dt = datetime.strptime(last_row[0], "%Y-%m-%d %H:%M:%S")
+                            ch_telemetry["last_post_time_ist"] = last_dt.strftime("%I:%M %p")
+                            diff_sec = max(0, (datetime.now() - last_dt).total_seconds())
                             ch_telemetry["minutes_since_last_post"] = round(diff_sec / 60, 1)
                         except:
                             pass
@@ -314,32 +443,39 @@ Generate the complete Predictive SRE Health Audit Report now.
                 telemetry["dispatcher_restart_failed"] = str(e_disp)
 
         # 2. Buffer Auto-Replenishment (Threshold: < 4 reels)
+        # Active ONLY during Daytime Posting Window (07:00 AM - 10:15 PM IST).
+        # Nighttime (10:15 PM - 07:00 AM IST) is dedicated to Phase 1 Mega Hunt & Phase 2 Night Render.
+        now_dt = datetime.now()
+        is_daytime = (7 <= now_dt.hour < 22) or (now_dt.hour == 22 and now_dt.minute <= 15)
         MIN_SAFE_BUFFER = 4
-        for ch_id, ch_data in telemetry.get("channels", {}).items():
-            buf_count = ch_data.get("ready_buffer_count", 0)
-            ch_name = ch_data.get("display_name", ch_id)
-            if buf_count < MIN_SAFE_BUFFER:
-                needed = MIN_SAFE_BUFFER - buf_count + 2  # Pre-bake up to safe level
-                print(f"⚡ [Sentinel Self-Heal] Deficit detected for [{ch_name}] (Buffer: {buf_count}). Auto-baking {needed} reels...")
-                try:
-                    from prebake_autopilot_channels import prebake_channel_reels
-                    baked_res = prebake_channel_reels(ch_id, count=needed)
-                    if not baked_res:
-                        print(f"⚠️ [Sentinel Self-Heal] Auto-bake yielded 0 reels for {ch_name} (candidates rejected or pool empty).")
-                        telemetry.setdefault("auto_bake_failures", {})[ch_id] = "All candidate reels rejected by filters or pool exhausted"
-                    else:
-                        action_info = {
-                            "action": "refill_buffer",
-                            "channel": ch_id,
-                            "reels_baked": len(baked_res),
-                            "previous_buffer": buf_count,
-                            "time": self._get_ist_time()
-                        }
-                        remediations.append(action_info)
-                        print(f"✅ [Sentinel Self-Heal] Successfully replenished buffer for {ch_name}!")
-                except Exception as e_bake:
-                    print(f"Error auto-baking buffer for {ch_id}: {e_bake}")
-                    telemetry.setdefault("auto_bake_failures", {})[ch_id] = str(e_bake)
+        if is_daytime:
+            for ch_id, ch_data in telemetry.get("channels", {}).items():
+                buf_count = ch_data.get("ready_buffer_count", 0)
+                ch_name = ch_data.get("display_name", ch_id)
+                if buf_count < MIN_SAFE_BUFFER:
+                    needed = MIN_SAFE_BUFFER - buf_count + 2  # Pre-bake up to safe level
+                    print(f"⚡ [Sentinel Self-Heal] Deficit detected for [{ch_name}] (Buffer: {buf_count}). Auto-baking {needed} reels...")
+                    try:
+                        from prebake_autopilot_channels import prebake_channel_reels
+                        baked_res = prebake_channel_reels(ch_id, count=needed)
+                        if not baked_res:
+                            print(f"⚠️ [Sentinel Self-Heal] Auto-bake yielded 0 reels for {ch_name} (candidates rejected or pool empty).")
+                            telemetry.setdefault("auto_bake_failures", {})[ch_id] = "All candidate reels rejected by filters or pool exhausted"
+                        else:
+                            action_info = {
+                                "action": "refill_buffer",
+                                "channel": ch_id,
+                                "reels_baked": len(baked_res),
+                                "previous_buffer": buf_count,
+                                "time": self._get_ist_time()
+                            }
+                            remediations.append(action_info)
+                            print(f"✅ [Sentinel Self-Heal] Successfully replenished buffer for {ch_name}!")
+                    except Exception as e_bake:
+                        print(f"Error auto-baking buffer for {ch_id}: {e_bake}")
+                        telemetry.setdefault("auto_bake_failures", {})[ch_id] = str(e_bake)
+        else:
+            print("🌙 [Sentinel AI] Night Window Active (10:15 PM - 07:00 AM IST). Buffer replenishment reserved for 02:30 AM Night Render Pipeline.")
 
         return remediations
 
@@ -378,14 +514,42 @@ Generate the complete Predictive SRE Health Audit Report now.
                 "action": "Open Antigravity and start dispatcher: python run_all_4channels_tomorrow_dispatcher.py"
             })
 
-        # 2. Channel Blockers (Meta token dead, Gemini API broken, or zero buffer starvation)
+        # 2. Channel Blockers (Meta token dead, Gemini API broken, Cookies missing, Circuit Breaker, or zero buffer starvation)
         for ch_id, ch_data in telemetry.get("channels", {}).items():
             ch_name = ch_data.get("display_name", ch_id)
             meta_st = ch_data.get("meta_token_status", "")
             gemini_st = ch_data.get("gemini_api_status", "")
             buf_count = ch_data.get("ready_buffer_count", 0)
+            cookie_st = ch_data.get("cookie_status", "")
 
-            # Meta Token Expired / Error
+            # A. Playwright Cookie Auth Failure
+            if cookie_st != "ACTIVE_SESSION":
+                blockers.append({
+                    "key": f"COOKIE_AUTH_{ch_id}",
+                    "title": f"Instagram Cookie Auth Issue on {ch_name}",
+                    "detail": f"Status: {cookie_st}. Playwright DM scraper and browser actions will fail.",
+                    "action": f"Export fresh cookies with active sessionid from Chrome to cookies/{ch_id}_cookies.txt"
+                })
+
+            # B. Meta Iron Shield Circuit Breaker Active Lockdown
+            if ch_data.get("circuit_breaker_locked"):
+                blockers.append({
+                    "key": f"CIRCUIT_LOCKED_{ch_id}",
+                    "title": f"Emergency Circuit Breaker Lockdown: {ch_name}",
+                    "detail": f"Channel locked for {ch_data.get('circuit_breaker_remaining_mins')} more mins. Reason: {ch_data.get('circuit_breaker_reason')}",
+                    "action": f"Wait for cooldown or inspect databases/circuit_breaker_locks.json."
+                })
+
+            # C. Live Duplicate Reel Detected on Instagram Feed
+            if ch_data.get("duplicate_detected"):
+                blockers.append({
+                    "key": f"LIVE_DUPLICATE_{ch_id}",
+                    "title": f"Live Duplicate Reel Detected on {ch_name}",
+                    "detail": ch_data.get("duplicate_details", "Recent posts share identical hooks."),
+                    "action": "Delete the duplicate reel from the Instagram mobile app."
+                })
+
+            # D. Meta Token Expired / Error
             if meta_st.startswith("ERROR_") or meta_st.startswith("HTTP_"):
                 blockers.append({
                     "key": f"META_AUTH_{ch_id}",
@@ -394,8 +558,8 @@ Generate the complete Predictive SRE Health Audit Report now.
                     "action": f"Generate fresh token and update configs/{ch_id}.json in Antigravity."
                 })
 
-            # Gemini API Key Failed
-            if gemini_st.startswith("FAILED:"):
+            # E. Gemini API Key Failed
+            if gemini_st.startswith("FAILED:") or gemini_st == "QUOTA_EXHAUSTED_ALL_MODELS":
                 blockers.append({
                     "key": f"GEMINI_KEY_{ch_id}",
                     "title": f"Gemini API Key Error on {ch_name}",
@@ -403,7 +567,7 @@ Generate the complete Predictive SRE Health Audit Report now.
                     "action": f"Check or rotate Gemini API Key in configs/{ch_id}.json or .env."
                 })
 
-            # Buffer Starvation (0 reels and auto-bake failed)
+            # F. Buffer Starvation (0 reels and auto-bake failed)
             if buf_count == 0:
                 blockers.append({
                     "key": f"BUFFER_EMPTY_{ch_id}",
@@ -412,7 +576,7 @@ Generate the complete Predictive SRE Health Audit Report now.
                     "action": f"Run 'python prebake_autopilot_channels.py {ch_id} 5' or hunt fresh reels in Antigravity."
                 })
 
-            # 4. Schedule Lag Blocker: Expected slots vs actual posts
+            # G. Schedule Lag Blocker: Expected slots vs actual posts
             today_count = ch_data.get("today_posts_count", 0)
             mins_since = ch_data.get("minutes_since_last_post", 0)
             now_ist = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
@@ -536,18 +700,44 @@ Generate the complete Predictive SRE Health Audit Report now.
         print("========================================================")
         print("🛡️ SENTINEL AI CONTINUOUS SRE WATCHDOG STARTED")
         print(f"Interval: Every {interval_seconds // 60} minutes")
-        print("Capabilities: Telemetry Sensing + Auto-Healing + Predictive Audits")
+        print("Capabilities: Telemetry Sensing + Auto-Healing + Predictive Audits + Cookie & Breaker Guard")
         print("========================================================\n")
-        
+
+        # Announce startup to Telegram
+        try:
+            self.hub.send_message(
+                "🛡️ <b>[SENTINEL AI WATCHDOG ONLINE]</b>\n\n"
+                "24x7 autonomous supervisor is now actively guarding your 6-channel fleet:\n"
+                "• Automatic crash recovery: ON\n"
+                "• Instagram session cookie validation: ON\n"
+                "• Meta Iron Shield & duplicate post guard: ON\n"
+                "• Instant Telegram alert on errors: ON\n"
+                f"⏰ <i>Started: {self._get_ist_time()}</i>",
+                parse_mode="HTML"
+            )
+        except Exception:
+            pass
+
         cycle = 0
         while True:
             cycle += 1
             print(f"\n--- [Sentinel Watchdog Cycle #{cycle} @ {self._get_ist_time()}] ---")
             try:
-                # Send full executive report every 4 cycles (hourly) or if an action was taken
                 self.execute_audit(notify_telegram=True, auto_heal=True)
             except Exception as e:
                 print(f"⚠️ Error during Sentinel cycle #{cycle}: {e}")
+                try:
+                    import traceback
+                    tb = traceback.format_exc()[:400]
+                    self.hub.send_message(
+                        f"🚨 <b>[SENTINEL WATCHDOG ERROR]</b>\n"
+                        f"Cycle #{cycle} encountered an exception:\n"
+                        f"<code>{str(e)[:150]}</code>\n"
+                        f"<pre>{tb}</pre>",
+                        parse_mode="HTML"
+                    )
+                except Exception:
+                    pass
 
             print(f"⏳ Sleeping {interval_seconds // 60}m until next Sentinel audit cycle...")
             time.sleep(interval_seconds)

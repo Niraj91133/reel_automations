@@ -16,7 +16,7 @@ from core.video_engine import render_channel_video
 from core.publisher import InstagramPublisher
 from core.telegram_hub import TelegramHub
 from core.niche_hunter import fetch_approved_reels_from_raj
-from scraper import download_reel_video
+from core.downloader import download_reel_video
 
 sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
 

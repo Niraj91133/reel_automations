@@ -19,6 +19,8 @@ import os
 import sys
 import time
 import random
+import socket
+import atexit
 from datetime import datetime
 
 sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
@@ -26,6 +28,39 @@ sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
+
+STORY_LOCK_PORT = 54326
+_story_socket = None
+
+EMERGENCY_LOCK_PATH = os.path.join(BASE_DIR, "databases", "EMERGENCY_HALT_POSTING.lock")
+if os.path.exists(EMERGENCY_LOCK_PATH):
+    print("🛑 [Story Dispatcher] Emergency halt lock active ('sara posting rok do'). Exiting immediately.")
+    sys.exit(0)
+
+def acquire_story_lock():
+    global _story_socket
+    try:
+        _story_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        _story_socket.bind(('127.0.0.1', STORY_LOCK_PORT))
+        _story_socket.listen(1)
+
+        lock_dir = os.path.join(BASE_DIR, "databases", "locks")
+        os.makedirs(lock_dir, exist_ok=True)
+        pid_file = os.path.join(lock_dir, "story_dispatcher.pid")
+        with open(pid_file, "w") as f:
+            f.write(str(os.getpid()))
+
+        def cleanup():
+            try:
+                if os.path.exists(pid_file):
+                    os.remove(pid_file)
+            except Exception:
+                pass
+        atexit.register(cleanup)
+        return True
+    except OSError:
+        print("🛑 [Story Dispatcher Singleton Lock] Another instance is ALREADY running! Exiting immediately.")
+        sys.exit(0)
 
 from core.story_engine import (
     publish_single_channel_story,
@@ -36,11 +71,16 @@ from core.database import ChannelDatabase
 from core.config_manager import get_channel_config
 
 CHANNELS = [
-    ("thestartup_street", "🚀 The Startup Street", "@thestartup_street"),
-    ("theloan_road", "💳 The Loan Road", "@theloan_road")
+    ("thestartup_street", "🚀 The Startup Street", "@startup_road"),
+    ("healthy_diet", "🥗 Gud Tree", "@gudtree_"),
+    ("trading_road24", "📊 Trading Knowledge", "@trading_road_"),
+    ("theloan_road", "💳 The Loan Road", "@the_loan_road"),
+    ("marketing_road24", "📱 Marketing Road", "@marketing_road24"),
+    ("viral_finds", "🛍️ Trending Road", "@trending_road")
 ]
 
 def run_story_dispatcher():
+    acquire_story_lock()
     print("========================================================")
     print("  🌟 4-CHANNEL 20 STORIES/DAY AUTOMATED DISPATCHER")
     print("========================================================")

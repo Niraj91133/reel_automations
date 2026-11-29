@@ -14,8 +14,8 @@ from core.ai_service import analyze_reel_for_channel
 from core.video_engine import render_channel_video
 from core.publisher import InstagramPublisher
 from core.telegram_hub import TelegramHub
-from dm_scraper import get_shared_reels_from_chat
-from scraper import download_reel_video
+from core.dm_harvester import get_shared_reels_from_chat
+from core.downloader import download_reel_video
 
 def get_channel_candidate_reels(channel_config, max_count=5):
     """
@@ -56,23 +56,20 @@ def get_channel_candidate_reels(channel_config, max_count=5):
     if candidates:
         return candidates
 
-    # If no local inbox video, fetch Raj-approved reels from chat
-    dm_target = channel_config.get("hunting_settings", {}).get("dm_target_chat") or channel_config.get("content_settings", {}).get("dm_target_chat", "im_raaaj_")
-    print(f"[{channel_config['display_name']}] Checking Raj-approved reels from chat: @{dm_target}...")
+    # Execute the 4-Tier Hunt & Posting Waterfall Workflow
+    # (Step 1: Google Sheet -> Step 2: Lucy & Raj Chat -> Step 3: Imraaj Chat -> Step 4: Self Hunt)
     try:
-        from core.niche_hunter import fetch_approved_reels_from_raj
-        shared = fetch_approved_reels_from_raj(channel_config, max_count=max_count)
-        if not shared:
-            shared = get_shared_reels_from_chat(max_count=max_count)
-        for item in shared:
+        from core.hunt_and_post_workflow import gather_reels_waterfall
+        waterfall_reels = gather_reels_waterfall(channel_id, target_count=max_count)
+        for item in waterfall_reels:
             candidates.append({
                 "shortcode": item.get("shortcode"),
                 "url": item.get("url"),
                 "creator": item.get("creator", "creator"),
                 "is_local": False
             })
-    except Exception as e:
-        print(f"Note on DM fetching for {channel_id}: {e}")
+    except Exception as e_wf:
+        print(f"Workflow execution notice for {channel_id}: {e_wf}")
 
     # Fallback: Use hunted reels from the channel's local pool if chat had no fresh items
     if not candidates:

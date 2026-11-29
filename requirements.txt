@@ -3,3 +3,4 @@ pillow
 google-genai
 requests
 playwright
+python-dotenv

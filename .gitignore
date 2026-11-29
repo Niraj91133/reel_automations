@@ -16,8 +16,11 @@ PERMANENT_PAGE_TOKEN.txt
 scratch/
 workspaces/
 *.db
+*.db.bak
 databases/*.db
+databases/*.bak
 databases/*.json
 databases/*.jsonl
 cookies.txt
 cookies/
+assets/

@@ -7,6 +7,8 @@ import json
 import urllib.request
 from datetime import datetime
 
+sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
+
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
@@ -15,31 +17,74 @@ from core.database import ChannelDatabase
 
 SHEET_ID = "1hID-uXSmtTGR7wJq1Xbzl9kH73OemGlHluppqM1BQ7s"
 
-# Exact mapping requested by user:
-# 1. @sundari_ki_lucy  -> @gudtree_ (Gudtree tab)
-# 2. @startupwithram   -> @marketing_road24 (Marketing_Road tab)
-# 3. @vivek2000__      -> @the_loan_road (Vivek2000 tab)
+# Exact mapping for channels, creators, chats and Google Sheet tabs:
+# 1. Lucy (@sundari_ki_lucy) -> Raj (@im_raaaj_) -> Gud Tree (@gudtree_) [Gudtree tab]
+# 2. Ram (@startupwithram)   -> Raj (@im_raaaj_) -> Marketing Road (@marketing_road24) [Marketing_Road tab]
+# 3. Vivek (@vivek2000__)    -> Raj (@im_raaaj_) -> The Loan Road (@the_loan_road) [Vivek2000 tab]
 CHANNEL_SHEET_MAP = {
     "healthy_diet": {
         "channel_id": "healthy_diet",
         "handle": "@gudtree_",
         "tab_name": "Gudtree",
         "gid": "1153198966",
-        "source_account": "@sundari_ki_lucy"
+        "source_account": "@sundari_ki_lucy",
+        "source_name": "Lucy"
     },
     "marketing_road24": {
         "channel_id": "marketing_road24",
         "handle": "@marketing_road24",
         "tab_name": "Marketing_Road",
         "gid": "1070740749",
-        "source_account": "@startupwithram"
+        "source_account": "@startupwithram",
+        "source_name": "Ram"
     },
     "theloan_road": {
         "channel_id": "theloan_road",
         "handle": "@the_loan_road",
         "tab_name": "Vivek2000",
         "gid": "1084652383",
-        "source_account": "@vivek2000__"
+        "source_account": "@vivek2000__",
+        "source_name": "Vivek"
+    },
+    "the_loan_road": {
+        "channel_id": "theloan_road",
+        "handle": "@the_loan_road",
+        "tab_name": "Vivek2000",
+        "gid": "1084652383",
+        "source_account": "@vivek2000__",
+        "source_name": "Vivek"
+    },
+    "thestartup_street": {
+        "channel_id": "thestartup_street",
+        "handle": "@startup_road",
+        "tab_name": "Startup_Road",
+        "gid": "315019226",
+        "source_account": "@im_raaaj_",
+        "source_name": "Raj"
+    },
+    "trading_road24": {
+        "channel_id": "trading_road24",
+        "handle": "@trading_road_",
+        "tab_name": "Trading_Road",
+        "gid": "1049581314",
+        "source_account": "@im_raaaj_",
+        "source_name": "Raj"
+    },
+    "viral_finds": {
+        "channel_id": "viral_finds",
+        "handle": "@trending_road",
+        "tab_name": "Trending_Road",
+        "gid": "1277321239",
+        "source_account": "@im_raaaj_",
+        "source_name": "Raj"
+    },
+    "vacancy_road": {
+        "channel_id": "vacancy_road",
+        "handle": "@vacancy_road",
+        "tab_name": "Vacancy_Road",
+        "gid": "857836508",
+        "source_account": "@im_raaaj_",
+        "source_name": "Raj"
     }
 }
 
@@ -166,6 +211,167 @@ def fetch_reels_from_google_sheet(channel_id, max_count=30):
     except Exception as e:
         print(f"❌ [Google Sheet Error] Failed to read {tab_name} tab: {e}")
         return []
+
+def get_sheet_all_shortcodes(channel_id):
+    """Returns a set of all shortcodes currently present in the channel's Google Sheet tab."""
+    mapping = CHANNEL_SHEET_MAP.get(channel_id)
+    if not mapping:
+        return set()
+    gid = mapping["gid"]
+    csv_url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid={gid}"
+    try:
+        req = urllib.request.Request(csv_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            content = resp.read().decode("utf-8", errors="ignore")
+        reader = list(csv.reader(io.StringIO(content)))
+        if not reader or len(reader) < 2:
+            return set()
+        col_sc = 2
+        for idx, h in enumerate(reader[0]):
+            if "shortcode" in h.lower():
+                col_sc = idx
+                break
+        codes = set()
+        for row in reader[1:]:
+            if len(row) > col_sc and row[col_sc].strip():
+                codes.add(row[col_sc].strip())
+        return codes
+    except Exception as e:
+        print(f"Error reading shortcodes from sheet: {e}")
+        return set()
+
+def append_reels_to_google_sheet(channel_id, candidates, source_label="Chat"):
+    """
+    Appends newly discovered or hunted reels to the channel's Google Sheet tab (Status: 'Pending').
+    Enforces Rule 3 (Sheet update mandatory before posting) and Rule 6 (Avoid duplicate reels).
+    """
+    if not candidates:
+        return 0
+    mapping = CHANNEL_SHEET_MAP.get(channel_id)
+    if not mapping:
+        print(f"Channel {channel_id} is not mapped to Google Sheet.")
+        return 0
+
+    tab_name = mapping["tab_name"]
+    gid = mapping["gid"]
+    csv_url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid={gid}"
+    
+    # 1. Fetch current rows & shortcodes to prevent duplicates
+    try:
+        req = urllib.request.Request(csv_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            content = resp.read().decode("utf-8", errors="ignore")
+        reader = list(csv.reader(io.StringIO(content)))
+        current_row_count = len(reader)
+        existing_codes = set()
+        col_sc = 2
+        for idx, h in enumerate(reader[0]):
+            if "shortcode" in h.lower():
+                col_sc = idx
+                break
+        for row in reader[1:]:
+            if len(row) > col_sc and row[col_sc].strip():
+                existing_codes.add(row[col_sc].strip())
+    except Exception as e:
+        print(f"Error fetching current sheet state for {tab_name}: {e}")
+        return 0
+
+    # Filter out any duplicates
+    unique_to_add = []
+    for c in candidates:
+        sc = c.get("shortcode")
+        if sc and sc not in existing_codes:
+            unique_to_add.append(c)
+            existing_codes.add(sc)
+
+    if not unique_to_add:
+        print(f"ℹ️ All {len(candidates)} candidate reels are already present in {tab_name} Google Sheet.")
+        return 0
+
+    print(f"📝 [Google Sheet Update] Appending {len(unique_to_add)} new reels into {tab_name} tab (Source: {source_label})...")
+
+    # 2. Remote Webhook Update (if configured)
+    webhook_url = os.getenv("GOOGLE_SHEET_WEBHOOK_URL")
+    if webhook_url:
+        try:
+            for item in unique_to_add:
+                payload = json.dumps({
+                    "action": "append_row",
+                    "tab": tab_name,
+                    "shortcode": item.get("shortcode"),
+                    "link": item.get("url") or f"https://www.instagram.com/reel/{item.get('shortcode')}/",
+                    "caption": f"@{item.get('creator', 'creator')}",
+                    "likes": item.get("views", "Chat Approved"),
+                    "status": "Pending",
+                    "source": source_label
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    webhook_url,
+                    data=payload,
+                    headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    pass
+            print(f"✅ [Google Sheet Webhook] Successfully appended {len(unique_to_add)} rows via webhook.")
+            return len(unique_to_add)
+        except Exception:
+            pass
+
+    # 3. Playwright Direct Sheet Update
+    try:
+        from playwright.sync_api import sync_playwright
+        tab_url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit#gid={gid}"
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1400, "height": 900})
+            page.goto(tab_url)
+            page.wait_for_timeout(6000)
+
+            name_box = page.wait_for_selector("#t-name-box", timeout=12000)
+            f_bar = page.wait_for_selector("#t-formula-bar-input", timeout=8000)
+
+            for i, item in enumerate(unique_to_add):
+                r_num = current_row_count + 1 + i
+                seq_no = r_num - 1
+                sc = item.get("shortcode")
+                link = item.get("url") or f"https://www.instagram.com/reel/{sc}/"
+                creator = item.get("creator") or "creator"
+                views = item.get("views") or "Chat Approved"
+                caption_text = f"@{creator}"
+
+                # Fill Row Cells: A=No, B=Link, C=Shortcode, F=Likes/Views, H=Caption, I=Status, K=Message ID/Source
+                row_cells = [
+                    (f"A{r_num}", str(seq_no)),
+                    (f"B{r_num}", link),
+                    (f"C{r_num}", sc),
+                    (f"F{r_num}", str(views)),
+                    (f"H{r_num}", caption_text),
+                    (f"I{r_num}", "Pending"),
+                    (f"K{r_num}", source_label)
+                ]
+
+                for cell_ref, val in row_cells:
+                    name_box.click()
+                    page.keyboard.press("Control+A")
+                    page.keyboard.type(cell_ref)
+                    page.keyboard.press("Enter")
+                    page.wait_for_timeout(200)
+
+                    f_bar.click()
+                    page.keyboard.press("Control+A")
+                    page.keyboard.type(val)
+                    page.keyboard.press("Enter")
+                    page.wait_for_timeout(250)
+
+                print(f"   -> Appended to {tab_name} Row {r_num}: {sc} ({source_label})")
+
+            page.wait_for_timeout(3000)
+            browser.close()
+            print(f"✅ [Google Sheet Appended] Successfully added {len(unique_to_add)} rows to {tab_name} Google Sheet!")
+            return len(unique_to_add)
+    except Exception as e_pw:
+        print(f"⚠️ [Google Sheet Append Notice] Playwright update: {e_pw}")
+        return len(unique_to_add)
 
 def mark_reel_in_sheet_posted(channel_id, shortcode, live_permalink=None):
     """

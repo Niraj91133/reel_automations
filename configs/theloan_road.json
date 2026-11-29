@@ -16,22 +16,34 @@
     "dm_target_chat": "im_raaaj_",
     "hunt_target_daily": 30,
     "min_views": 25000,
+    "min_comments": 150,
+    "preferred_comments": 500,
     "prioritize_comment_cta": true,
     "require_comment_cta": true,
+    "only_indian": true,
+    "language": "hi",
     "keywords": [
-      "business loan kaise le hindi comment",
-      "mudra loan apply kaise kare comment",
-      "pmegp subsidy loan scheme hindi",
-      "cibil score kaise badhaye hindi",
-      "government loan schemes small business",
-      "bina guarantee business loan hindi"
+      "business loan hindi comment",
+      "mudra loan apply hindi comment",
+      "pmegp subsidy loan hindi comment",
+      "cibil score hindi comment",
+      "govt loan scheme india comment",
+      "msme loan india dm"
     ],
     "hashtags": [
       "#businessloanhindi",
       "#mudraloan",
-      "#cibilscore",
+      "#cibilscoreindia",
       "#msmeloan",
       "#pmegploan"
+    ],
+    "target_creators": [
+      "bekifaayati",
+      "labourlawadvisor",
+      "tax2win",
+      "finology_legal",
+      "casahilgrover",
+      "shreyas_jaju"
     ],
     "cookie_file": "cookies/theloan_road_cookies.txt"
   },
@@ -51,12 +63,11 @@
       255,
       255
     ],
-    "daily_post_limit": 30
+    "daily_post_limit": 9
   },
   "schedule_settings": {
     "start_hour": 6,
-    "end_hour": 21,
-    "interval_minutes": 30
+    "end_hour": 22,
+    "interval_minutes": 115
   }
 }
-

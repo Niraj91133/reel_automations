@@ -16,6 +16,17 @@ import os
 
 DEVANAGARI_REGEX = re.compile(r'[\u0900-\u097F]')
 
+# Globally Blocked Creators - Zero Tolerance across all channels
+BLOCKED_CREATORS = {
+    "theexportdiary"
+}
+
+def is_creator_blocked(creator_username: str) -> bool:
+    if not creator_username:
+        return False
+    clean = str(creator_username).lower().replace("@", "").strip()
+    return clean in BLOCKED_CREATORS or any(b in clean for b in BLOCKED_CREATORS)
+
 BANNED_GENERIC_PILLS = {
     "EARNING TRICK", "MONEY HACK", "STARTUP MODEL", "BUSINESS SECRET",
     "ONLINE INCOME", "STARTUP IDEA", "NEW BUSINESS", "BUSINESS TIP",
@@ -80,6 +91,16 @@ CHANNEL_BRAND_REGISTRY = {
         "follow_handle": "@marketing_road24",
         "hashtags": "#MarketingRoad #DigitalMarketing #MetaAds #GrowthHacking #ContentStrategy #Copywriting #SocialMediaMarketing #MarketingTips"
     }
+    ,
+    "jobs": {
+        "tag_text": "VACANCY:",
+        "primary_color": (234, 88, 12, 255),
+        "accent_color": (255, 255, 255, 255),
+        "top_logo": "vacancy road",
+        "default_pill": "JOB ALERT INDIA",
+        "follow_handle": "@vacancy_road",
+        "hashtags": "#VacancyRoad #IndianJobs #JobVacancy #SarkariNaukri #WorkFromHomeIndia #FreshersJobs #HiringIndia"
+    }
 }
 
 def resolve_channel_key(channel_id: str) -> str:
@@ -96,6 +117,8 @@ def resolve_channel_key(channel_id: str) -> str:
         return "viral"
     elif ch in ("theloan_road", "the_loan_road", "loan_road", "loan", "loans"):
         return "loan"
+    elif ch in ("vacancy_road", "vacancy", "jobs", "job_vacancy", "job_alerts"):
+        return "jobs"
     return "marketing" if "marketing" in ch else "startup"
 
 def contains_devanagari(text: str) -> bool:
