@@ -159,6 +159,14 @@ def get_shared_reels_from_chat(max_count=10, cookie_file=None, thread_url=None, 
                 not_now.click()
                 time.sleep(1)
 
+            if "/direct/t/" not in page.url:
+                print(f"ℹ️ No active direct thread open for @{target_handle} (URL: {page.url}). Skipping chat scan.")
+                try:
+                    browser.close()
+                except Exception:
+                    pass
+                return []
+
             print(f"Scanning chat from the BOTTOM (newest messages first, target={max_count} reels)...")
 
             max_scroll_rounds = 25

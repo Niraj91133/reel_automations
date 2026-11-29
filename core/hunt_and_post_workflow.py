@@ -278,6 +278,10 @@ def gather_reels_waterfall(channel_id, target_count=30, force_chats=False):
         return candidates[:target_count]
 
     deficit = target_count - len(candidates)
+    if deficit <= 0:
+        print(f"🎯 [Target Reached] Total {len(candidates)} reels collected! Sending for posting.")
+        return candidates[:target_count]
+
     print(f"⏳ Deficit remaining: {deficit} reels. Proceeding to Step 4 (Self-Hunting)...")
 
     # -------------------------------------------------------------------------

@@ -97,6 +97,7 @@ NICHE_DISCOVERY_PROFILES = {
             "viral unboxing gadgets hindi comment"
         ],
         "creators": [
+            "technoruhez", "gyantherapy", "gadgetstouse", "manojsaru", "vaasutechvlogs",
             "trakintech", "techlusive", "gizmoddict", "thegadgetwire", "gadgets_guru_official",
             "smartgadgetshub", "amazon_finds_india", "amazonmusthavesindia", "techielash", "gadgetstrending",
             "gadget_bites", "unboxinggadgetsindia", "technicalguruji", "techburner", "beebomco", "geekyranjitofficial",
@@ -170,7 +171,7 @@ NICHE_DISCOVERY_PROFILES = {
             "himanshhh.ai", "actual.abhishek", "ecom.deep", "adovionlabs",
             "noob.to.ai", "soravjain", "digitalsatish", "iamdigitalpratik",
             "digital_deepak", "aviraltomarofficial", "ritikjamwal_rj", "aiforbusinesses247",
-            "khadija.rashid312", "futuredesks_podcast", "pritika.loonia", "sagardecodes_",
+            "ishanllb", "digitaldhairya", "pritika.loonia", "sagardecodes_",
             "sarthakvirmani_", "hartimedigital", "godigitalwithaakriti", "marketingmind.in",
             "marketing_ke_funde", "growth_school_india", "ads_specialist_hindi", "digital_marketing_baba",
             "copywriting_hindi", "funnel_builder_india", "meta_ads_hacks", "agency_growth_hindi"
