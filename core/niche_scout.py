@@ -38,7 +38,11 @@ NICHE_DISCOVERY_PROFILES = {
             "beerbiceps", "dhandho_business", "business_junction", "factory_bazaar",
             "small_industry_hub", "udyog_darshan", "businessgrowth_hindi", "theindianfounder",
             "business_baat", "startuphustle_india", "dhandha_india", "bizideas_hindi",
-            "kaam_dhandha", "vyapar_vridhi", "business_baba_hindi", "the_startup_guy"
+            "kaam_dhandha", "vyapar_vridhi", "business_baba_hindi", "the_startup_guy",
+            "ujjwal_patni", "business__mantra", "businesspathshala", "dhandha_shala",
+            "factory_tour_hindi", "laghu_udyog_india", "startup_charcha", "vyapar_jagath",
+            "desi_entrepreneur", "indian_business_fact", "smart_business_ideas_in",
+            "startup_gyaan", "vyapar_guru", "dhandha_gyan"
         ]
     },
     "healthy_diet": {
@@ -77,7 +81,10 @@ NICHE_DISCOVERY_PROFILES = {
             "tradewithmayank", "neerajjoshi", "baapofchart", "sidhant_sharma_trader", "stock_market_commando",
             "shariq_shamsi", "theta_gainers", "pranjalkamra", "financewithsharan", "warikoo",
             "ca_rachanaranade", "asset_yogi", "ca_sahil_jain", "groww_official", "zerodhaonline",
-            "upstox.pro", "angelone", "trader_chetan", "intraday_hunter", "trading_ke_nuskhe"
+            "upstox.pro", "angelone", "trader_chetan", "intraday_hunter", "trading_ke_nuskhe",
+            "ghanshyamtech_official", "sunil_minglani", "trader_paras", "market_gurukul", "trade_with_tahir",
+            "thechartistt", "trading_with_sid", "option_scalper_india", "bullish_baba", "equity_master_hindi",
+            "invest_with_akshat", "nitin_murarka", "subhashish_pani", "sharebazaar_hindi", "pro_trader_india", "tradewithrahul"
         ]
     },
     "viral_finds": {
@@ -96,7 +103,10 @@ NICHE_DISCOVERY_PROFILES = {
             "gadget_caze", "techzone_hindi", "gadget_zone_india", "mr_gadget_hindi", "smart_gadget_bazaar",
             "amazongadgets_daily", "tech_secrets_hindi", "cooltechguide", "unboxing_dude", "gadgets360",
             "gadget_freak_india", "tech_bites_hindi", "smart_home_gadgets_in", "viral_amazon_finds_in", "budget_gadgets_in",
-            "gadget_junction_in", "trendygadgets_hub", "tech_unboxing_hindi"
+            "gadget_junction_in", "trendygadgets_hub", "tech_unboxing_hindi",
+            "gadget_byte_hindi", "tech_junction_in", "unboxing_factory_india", "amazon_gadgets_point", "best_gadgets_india",
+            "gadgets_under_500", "smart_life_gadgets_in", "trending_gadgets_reels", "daily_amazon_finds", "gadget_insider_in",
+            "gadgets_world_india"
         ]
     },
     "thestartup_street": {
@@ -116,7 +126,11 @@ NICHE_DISCOVERY_PROFILES = {
             "rajshamani", "beerbiceps", "dhandho_business", "business_junction",
             "factory_bazaar", "small_industry_hub", "udyog_darshan", "businessgrowth_hindi",
             "business_baat", "startuphustle_india", "dhandha_india", "bizideas_hindi",
-            "kaam_dhandha", "vyapar_vridhi", "business_baba_hindi", "the_startup_guy"
+            "kaam_dhandha", "vyapar_vridhi", "business_baba_hindi", "the_startup_guy",
+            "ujjwal_patni", "business__mantra", "businesspathshala", "dhandha_shala",
+            "factory_tour_hindi", "laghu_udyog_india", "startup_charcha", "vyapar_jagath",
+            "desi_entrepreneur", "indian_business_fact", "smart_business_ideas_in",
+            "startup_gyaan", "vyapar_guru", "dhandha_gyan"
         ]
     },
     "theloan_road": {
@@ -135,7 +149,11 @@ NICHE_DISCOVERY_PROFILES = {
             "ca_sahil_jain", "bekhisabi", "paisa_wise", "financial_adda",
             "loan_advice_india", "mudra_yojana_guide", "cibil_score_hindi", "banking_secrets_hindi",
             "msme_subsidy_portal", "govt_schemes_india", "financial_guru_hindi", "loan_dost",
-            "sarkari_yojana_alert", "banking_awareness_in", "cibil_repair_india", "business_loans_hindi"
+            "sarkari_yojana_alert", "banking_awareness_in", "cibil_repair_india", "business_loans_hindi",
+            "ca_neeraj_arora", "tax_buddy", "finology_hindi", "paisa_mandir", "finance_with_garima",
+            "loan_guru_hindi", "sarkari_yojana_news", "cibil_score_expert", "mudra_loan_help",
+            "pradhanmantri_yojana_in", "bank_sathi", "paisabazaar_official", "bankbazaar_in", "rupeek_gold",
+            "credit_mantri", "finance_baba_hindi"
         ]
     },
     "marketing_road24": {
@@ -172,7 +190,10 @@ NICHE_DISCOVERY_PROFILES = {
             "tradewithmayank", "neerajjoshi", "baapofchart", "sidhant_sharma_trader", "stock_market_commando",
             "shariq_shamsi", "theta_gainers", "pranjalkamra", "financewithsharan", "warikoo",
             "ca_rachanaranade", "asset_yogi", "ca_sahil_jain", "groww_official", "zerodhaonline",
-            "upstox.pro", "angelone", "trader_chetan", "intraday_hunter", "trading_ke_nuskhe"
+            "upstox.pro", "angelone", "trader_chetan", "intraday_hunter", "trading_ke_nuskhe",
+            "ghanshyamtech_official", "sunil_minglani", "trader_paras", "market_gurukul", "trade_with_tahir",
+            "thechartistt", "trading_with_sid", "option_scalper_india", "bullish_baba", "equity_master_hindi",
+            "invest_with_akshat", "nitin_murarka", "subhashish_pani", "sharebazaar_hindi", "pro_trader_india", "tradewithrahul"
         ]
     },
     "vacancy_road": {
@@ -201,10 +222,13 @@ NICHE_DISCOVERY_PROFILES = {
             "fresherjobs24", "yashaswi.careers", "unnatibagga", "vedikabhaia",
             "private_job_7834", "jobalertindiaofficial1", "jobupdates_hindi",
             "offcampus_jobs_daily", "sarkari_yojana_alert", "indian_jobs_update",
-            "remote_jobs_india"
+            "remote_jobs_india", "sarkari_result_official", "rojgar_samachar_in",
+            "job_khabar_hindi", "all_india_govt_jobs", "tech_jobs_update_in",
+            "naukri_alert_hindi", "freshers_career_hub"
         ]
     }
 }
+NICHE_DISCOVERY_PROFILES["gud_tree"] = dict(NICHE_DISCOVERY_PROFILES["healthy_diet"], display_name="GudTree (Food & Nutrition)")
 
 ORDERED_CHANNELS = ["thestartup_street", "theloan_road", "viral_finds"]
 
@@ -229,6 +253,10 @@ def get_channel_cookie_file(channel_id):
         "trending_road": "viral_finds"
     }
     canonical_id = alias_map.get(channel_id, channel_id)
+    # Known accounts whose session redirects to login screen fall back to healthy master cookie
+    if canonical_id in ["theloan_road", "vacancy_road"]:
+        return COOKIE_FILE
+
     candidates = [
         f"cookies/{canonical_id}_cookies.txt",
         f"cookies/{channel_id}_cookies.txt",

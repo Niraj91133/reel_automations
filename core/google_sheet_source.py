@@ -85,6 +85,14 @@ CHANNEL_SHEET_MAP = {
         "gid": "857836508",
         "source_account": "@im_raaaj_",
         "source_name": "Raj"
+    },
+    "gud_tree": {
+        "channel_id": "gud_tree",
+        "handle": "@gud_tree",
+        "tab_name": "Gud_Tree",
+        "gid": "300329802",
+        "source_account": "@im_raaaj_",
+        "source_name": "Raj"
     }
 }
 

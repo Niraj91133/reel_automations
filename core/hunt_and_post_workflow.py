@@ -85,6 +85,14 @@ FLOW_PROFILES = {
         "chat2_label": "Imraaj & Vacancy Road Chat",
         "tab_name": "Vacancy_Road",
         "channel_handle": "vacancy_road"
+    },
+    "gud_tree": {
+        "source_name": "Raj",
+        "source_account": "im_raaaj_",
+        "chat1_label": "Raj GudTree Chat",
+        "chat2_label": "Imraaj & GudTree Chat",
+        "tab_name": "Gud_Tree",
+        "channel_handle": "gud_tree"
     }
 }
 
@@ -149,7 +157,7 @@ def gather_reels_waterfall(channel_id, target_count=30, force_chats=False):
                 from core.brand_security_guard import is_creator_blocked
                 if is_creator_blocked(cr):
                     continue
-                if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc):
+                if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None):
                     # Google Sheet reels are curated & approved by the team.
                     # Accept all valid unposted reels from the sheet tab.
                     candidates.append({
@@ -193,7 +201,7 @@ def gather_reels_waterfall(channel_id, target_count=30, force_chats=False):
             reels_to_add_to_sheet = []
             for r in chat1_reels:
                 sc = r.get("shortcode")
-                if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc):
+                if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None):
                     item = {
                         "shortcode": sc,
                         "url": r.get("url") or f"https://www.instagram.com/reel/{sc}/",
@@ -241,7 +249,7 @@ def gather_reels_waterfall(channel_id, target_count=30, force_chats=False):
             reels_to_add_to_sheet = []
             for r in chat2_reels:
                 sc = r.get("shortcode")
-                if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc):
+                if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None):
                     item = {
                         "shortcode": sc,
                         "url": r.get("url") or f"https://www.instagram.com/reel/{sc}/",

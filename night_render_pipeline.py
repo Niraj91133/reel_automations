@@ -42,7 +42,8 @@ CHANNELS = [
     ("viral_finds", "🛍️ Trending Road", 9),
     ("trading_road24", "📊 Trading Knowledge", 9),
     ("theloan_road", "💳 The Loan Road", 9),
-    ("vacancy_road", "💼 Vacancy Road", 9)
+    ("vacancy_road", "💼 Vacancy Road", 9),
+    ("gud_tree", "🥗 GudTree", 9)
 ]
 
 def run_night_render(target_channel=None, target_slots_override=None):

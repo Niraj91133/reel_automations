@@ -26,7 +26,8 @@ AUTOPILOT_CHANNELS = [
     ("marketing_road24", "📱 Marketing Road 24", "@marketing_road24"),
     ("viral_finds", "🛍️ Trending Road", "@trending_road"),
     ("trading_pulse", "📈 Trading Road", "@trading_road_"),
-    ("vacancy_road", "💼 Vacancy Road", "@vacancy_road")
+    ("vacancy_road", "💼 Vacancy Road", "@vacancy_road"),
+    ("gud_tree", "🥗 GudTree", "@gud_tree")
 ]
 
 def prebake_channel_reels(channel_id, count=30):
@@ -53,7 +54,7 @@ def prebake_channel_reels(channel_id, count=30):
             try:
                 with open(mf, 'r', encoding='utf-8') as jf:
                     sc = json.load(jf).get("shortcode")
-                if sc and (db.is_reel_processed(sc) or is_reel_processed_globally(sc)):
+                if sc and (db.is_reel_processed(sc) or is_reel_processed_globally(sc, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None)):
                     print(f"📦 [Prebake Cleanup] Shortcode {sc} was already processed globally! Archiving {os.path.basename(vf)}")
                     shutil.move(vf, os.path.join(arch_dir, os.path.basename(vf)))
                     shutil.move(mf, os.path.join(arch_dir, os.path.basename(mf)))
@@ -105,7 +106,7 @@ def prebake_channel_reels(channel_id, count=30):
         wf_reels = gather_reels_waterfall(channel_id, target_count=target_pool)
         for r in wf_reels:
             sc = r.get("shortcode")
-            if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc):
+            if sc and sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None):
                 candidates.append((sc, r.get("creator", "creator"), r.get("views", "Workflow Sourced")))
                 approved_codes.add(sc)
         print(f"🎯 [{display_name}] Sourced {len(candidates)} reels via Hunt & Post Waterfall!")
@@ -117,7 +118,7 @@ def prebake_channel_reels(channel_id, count=30):
         deficit = count - len(candidates)
         pool_candidates = db.get_unprocessed_hunted_reels(limit=deficit * 2)
         for sc, cr, vw in pool_candidates:
-            if sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc):
+            if sc not in approved_codes and not db.is_reel_processed(sc) and not is_reel_processed_globally(sc, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None):
                 candidates.append((sc, cr, vw))
                 approved_codes.add(sc)
             if len(candidates) >= count:

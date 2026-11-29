@@ -31,6 +31,13 @@ NICHE_TEMPLATES = {
             "#HiddenIngredients", "#NutritionTips", "#PalmOilFree", "#HealthySnacks"
         ]
     },
+    "gud_tree": {
+        "handle": "@gud_tree",
+        "hashtags": [
+            "#GudTree", "#FoodPharmer", "#CleanEating", "#ReadTheLabel",
+            "#HiddenIngredients", "#NutritionTips", "#PalmOilFree", "#HealthySnacks"
+        ]
+    },
     "trading_pulse": {
         "handle": "@trading_road_",
         "disclaimer": "⚠️ Disclaimer: For educational purposes only. Not financial or SEBI advice. Trading involves significant risk of loss.",

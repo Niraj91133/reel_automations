@@ -36,7 +36,8 @@ CHANNELS = [
     ("viral_finds", "🛍️ Trending Road", 12),
     ("trading_road24", "📊 Trading Knowledge", 12),
     ("theloan_road", "💳 The Loan Road", 12),
-    ("vacancy_road", "💼 Vacancy Road", 12)
+    ("vacancy_road", "💼 Vacancy Road", 12),
+    ("gud_tree", "🥗 GudTree", 12)
 ]
 
 def run_night_hunt(target_channel=None, target_quota=None):

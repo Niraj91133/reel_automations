@@ -6,7 +6,6 @@
   "category": "viral",
   "description": "Smart Problem-Solving Gadgets, Amazon Finds, Cool Tech with Link in Bio",
   "enabled": true,
-  "instagram_paused_until": "2026-11-28 21:15:00",
   "credentials": {
     "gemini_api_key": "${GEMINI_API_KEY}",
     "instagram_account_id": "17841477704155531",

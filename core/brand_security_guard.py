@@ -109,7 +109,7 @@ def resolve_channel_key(channel_id: str) -> str:
         return "marketing"
     elif ch in ("thestartup_street", "startup_road", "the_startuproad", "startup", "startuproad"):
         return "startup"
-    elif ch in ("healthy_diet", "gudtree_", "gudtree", "health", "diet", "nutrition"):
+    elif ch in ("healthy_diet", "gudtree_", "gudtree", "gud_tree", "health", "diet", "nutrition"):
         return "health"
     elif ch in ("trading_road24", "trading_pulse", "trading_road_", "trading", "stock_market"):
         return "trading"
@@ -134,12 +134,13 @@ def get_guaranteed_brand_settings(channel_id: str):
     """
     key = resolve_channel_key(channel_id)
     reg = CHANNEL_BRAND_REGISTRY.get(key, CHANNEL_BRAND_REGISTRY["startup"])
+    follow_handle = "@gud_tree" if (channel_id or "").lower().strip() == "gud_tree" else reg["follow_handle"]
     return {
         "tag_text": reg["tag_text"],
         "primary_color": reg["primary_color"],
         "accent_color": reg["accent_color"],
         "top_logo": reg["top_logo"],
-        "follow_handle": reg["follow_handle"],
+        "follow_handle": follow_handle,
         "default_pill": reg["default_pill"],
         "hashtags": reg["hashtags"],
         "channel_key": key,

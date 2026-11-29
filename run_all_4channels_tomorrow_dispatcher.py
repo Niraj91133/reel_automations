@@ -116,7 +116,8 @@ CHANNELS = [
     ("theloan_road", "💳 The Loan Road", "@the_loan_road"),
     ("marketing_road24", "📱 Marketing Road", "@marketing_road24"),
     ("viral_finds", "🛍️ Trending Road", "@trending_road"),
-    ("vacancy_road", "💼 Vacancy Road", "@vacancy_road")
+    ("vacancy_road", "💼 Vacancy Road", "@vacancy_road"),
+    ("gud_tree", "🥗 GudTree", "@gud_tree")
 ]
 
 # 9 Slots across 06:00 AM - 09:50 PM (~118.75 minutes apart, strictly inside 6 AM - 10 PM)
@@ -191,7 +192,7 @@ def find_safe_backup_reel(channel_id, queue_dir, db):
             with open(mf, 'r', encoding='utf-8') as f:
                 meta = json.load(f)
             shortcode = meta.get("shortcode")
-            if not shortcode or db.is_reel_processed(shortcode) or is_reel_processed_globally(shortcode):
+            if not shortcode or db.is_reel_processed(shortcode) or is_reel_processed_globally(shortcode, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None):
                 continue
             is_safe, _ = is_reel_compliant(meta.get("title", ""), meta.get("hook_pill", ""), meta.get("caption", ""))
             if is_safe:
@@ -265,7 +266,7 @@ def publish_channel_slot(channel_id, display_name, handle, slot_num, queue_dir):
             with open(meta_files[0], 'r', encoding='utf-8') as f:
                 m = json.load(f)
             shortcode = m.get("shortcode")
-            if shortcode and not db.is_reel_processed(shortcode) and not is_reel_processed_globally(shortcode):
+            if shortcode and not db.is_reel_processed(shortcode) and not is_reel_processed_globally(shortcode, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None):
                 dur = get_video_duration(vid_files[0])
                 if dur is not None and (dur < 3.0 or dur > 89.0):
                     print(f"🛑 [Duration Guard BLOCKED] Slot #{slot_num} ({os.path.basename(vid_files[0])}) rejected: {dur:.1f}s violates Meta 90s limit. Finding safe backup...")
@@ -298,7 +299,7 @@ def publish_channel_slot(channel_id, display_name, handle, slot_num, queue_dir):
 
     shortcode = candidate_meta.get("shortcode")
     # STRICT IDEMPOTENCY CHECK: Ensure reel has NOT already been processed in DB (globally)
-    if shortcode and (db.is_reel_processed(shortcode) or is_reel_processed_globally(shortcode)):
+    if shortcode and (db.is_reel_processed(shortcode) or is_reel_processed_globally(shortcode, skip_db_names={"healthy_diet_history.db"} if channel_id == "gud_tree" else None)):
         print(f"⚠️ [{display_name}] Reel {shortcode} was ALREADY processed in DB (globally)! Moving to archive.")
         try:
             from core.sentinel import alert_duplicate_blocked
@@ -564,7 +565,7 @@ def run_all_channels_dispatcher(run_once=False):
             elapsed_since_channel = cand["elapsed_channel"]
 
             daily_limit = min(cfg.get("content_settings", {}).get("daily_post_limit", 9), 9)
-            channel_min_gap = MIN_GAP_PER_CHANNEL
+            channel_min_gap = 12600 if daily_limit <= 4 else MIN_GAP_PER_CHANNEL
 
             # If this channel is behind the scheduled target and hasn't hit its daily_limit:
             if posted_today_count < target_slots_by_now and posted_today_count < daily_limit:

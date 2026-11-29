@@ -266,7 +266,7 @@ def get_all_database_paths():
     return glob.glob(os.path.join(db_dir, "*_history.db"))
 
 
-def is_reel_processed_globally(shortcode):
+def is_reel_processed_globally(shortcode, skip_db_names=None):
     """
     Checks if a shortcode has been processed/published on ANY channel database.
     Prevents cross-channel duplicate postings.
@@ -274,8 +274,11 @@ def is_reel_processed_globally(shortcode):
     if not shortcode:
         return False
     
+    skip_set = set(skip_db_names or [])
     db_paths = get_all_database_paths()
     for db_path in db_paths:
+        if os.path.basename(db_path) in skip_set:
+            continue
         try:
             conn = sqlite3.connect(db_path, timeout=5.0)
             try:
