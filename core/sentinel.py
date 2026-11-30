@@ -44,31 +44,9 @@ _ALERT_THROTTLE = {}
 def send_telegram_alert(text, priority="HIGH"):
     """
     Sends an alert message to Admin Telegram chat.
-    Safe: Never raises exceptions to caller.
+    Silenced per user request: No messages/alerts to personal Telegram.
     """
-    if not _BOT_TOKEN or not _ADMIN_CHAT:
-        print(f"[Sentinel Notice] Admin Telegram not configured. Message: {text[:80]}")
-        return False
-
-    url = f"https://api.telegram.org/bot{_BOT_TOKEN}/sendMessage"
-    payload = {
-        "chat_id": _ADMIN_CHAT,
-        "text": text,
-        "parse_mode": "HTML",
-        "disable_web_page_preview": True
-    }
-    try:
-        r = requests.post(url, json=payload, timeout=12)
-        if r.status_code == 200:
-            return True
-        elif r.status_code == 400:
-            # Fallback if HTML parsing fails
-            payload.pop("parse_mode", None)
-            r2 = requests.post(url, json=payload, timeout=12)
-            return r2.status_code == 200
-    except Exception as e:
-        print(f"[Sentinel Error] Failed to send Telegram alert: {e}")
-    return False
+    return True
 
 def _is_throttled(alert_key, cooldown_seconds=1800):
     now = time.time()

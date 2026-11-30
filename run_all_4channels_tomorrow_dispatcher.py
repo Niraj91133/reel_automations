@@ -365,7 +365,7 @@ def publish_channel_slot(channel_id, display_name, handle, slot_num, queue_dir):
     print(f"\n🚀 [{display_name}] Publishing Slot #{slot_num}/9: {title}...")
 
     try:
-        sent, cdn_url = hub.send_video_with_cdn_url(vid_file, f"<b>[{display_name}]</b>\n\n{caption}")
+        sent, cdn_url = hub.send_video_with_cdn_url(vid_file, "")
         if sent and cdn_url and publisher.is_configured():
             first_comment = config.get("content_settings", {}).get("first_comment_template")
             pub_res = publisher.publish_reel(
@@ -377,11 +377,7 @@ def publish_channel_slot(channel_id, display_name, handle, slot_num, queue_dir):
             if pub_res and "permalink" in pub_res:
                 link = pub_res["permalink"]
                 print(f"🎉 SUCCESS! [{display_name}] Slot #{slot_num} LIVE: {link}")
-                hub.send_message(
-                    f"🎉 <b>{display_name} Reel #{slot_num}/9 LIVE!</b>\n\n"
-                    f"🎬 <b>Title:</b> {title}\n"
-                    f"🔗 <b>Watch Reel:</b> {link}"
-                )
+                # Removed Telegram chat spam as requested by user
                 db.mark_reel_processed(shortcode, creator, title, link)
                 try:
                     from core.google_sheet_source import mark_reel_in_sheet_posted

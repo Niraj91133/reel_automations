@@ -77,6 +77,7 @@ NICHE_DISCOVERY_PROFILES = {
             "support resistance trading"
         ],
         "creators": [
+            "tradingwithkarol", "thelost_trader", "chahalvermaa", "valuebullinsights",
             "powerofstocks", "boomingbulls", "pushkarrajthakur", "ghanshyamtech", "artofoptionlearning",
             "tradewithmayank", "neerajjoshi", "baapofchart", "sidhant_sharma_trader", "stock_market_commando",
             "shariq_shamsi", "theta_gainers", "pranjalkamra", "financewithsharan", "warikoo",
@@ -145,7 +146,7 @@ NICHE_DISCOVERY_PROFILES = {
             "fake loan app scam alert hindi"
         ],
         "creators": [
-            "bekifaayati", "labourlawadvisor", "tax2win", "finology_legal",
+            "iamnehanagar", "casumitmehta", "bekifaayati", "labourlawadvisor", "tax2win", "finology_legal",
             "casahilgrover", "shreyas_jaju", "anand_mandhana", "financewithsharan",
             "ca_sahil_jain", "bekhisabi", "paisa_wise", "financial_adda",
             "loan_advice_india", "mudra_yojana_guide", "cibil_score_hindi", "banking_secrets_hindi",
@@ -187,6 +188,7 @@ NICHE_DISCOVERY_PROFILES = {
             "option trading rules hindi comment"
         ],
         "creators": [
+            "tradingwithkarol", "thelost_trader", "chahalvermaa", "valuebullinsights",
             "powerofstocks", "boomingbulls", "pushkarrajthakur", "ghanshyamtech", "artofoptionlearning",
             "tradewithmayank", "neerajjoshi", "baapofchart", "sidhant_sharma_trader", "stock_market_commando",
             "shariq_shamsi", "theta_gainers", "pranjalkamra", "financewithsharan", "warikoo",

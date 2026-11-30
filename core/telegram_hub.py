@@ -12,6 +12,11 @@ class TelegramHub:
         self.default_chat_id = default_chat_id
 
     def send_message(self, text, chat_id=None, parse_mode="HTML"):
+        """Sends text message to Telegram. Muted if notifications disabled by user."""
+        if os.getenv("DISABLE_TELEGRAM_NOTIFICATIONS", "true").lower() == "true":
+            # User explicitly requested no Telegram notification spam
+            return True
+
         target_chat = str(chat_id or self.default_chat_id)
         if not target_chat or not self.bot_token:
             return False
@@ -113,8 +118,7 @@ class TelegramHub:
                         files = {"video": video_file}
                         data = {
                             "chat_id": target_chat,
-                            "caption": caption[:1024],
-                            "parse_mode": "HTML",
+                            "disable_notification": True,
                             "supports_streaming": True
                         }
                         r = requests.post(url, data=data, files=files, timeout=300)
@@ -123,13 +127,12 @@ class TelegramHub:
                         resp_obj = r.json()
                         break
                     else:
-                        # Retry plain text if HTML tags failed
+                        # Retry plain text / minimal data if failed
                         with open(upload_path, "rb") as video_file:
                             files = {"video": video_file}
-                            clean_caption = caption[:1024].replace("<b>", "").replace("</b>", "").replace("<i>", "").replace("</i>", "")
                             data = {
                                 "chat_id": target_chat,
-                                "caption": clean_caption,
+                                "disable_notification": True,
                                 "supports_streaming": True
                             }
                             r2 = requests.post(url, data=data, files=files, timeout=300)
@@ -145,16 +148,48 @@ class TelegramHub:
                         raise e_upload
 
             if success and resp_obj:
-                try:
-                    file_id = resp_obj.get("result", {}).get("video", {}).get("file_id")
-                    if file_id:
-                        f_info = requests.get(f"https://api.telegram.org/bot{self.bot_token}/getFile?file_id={file_id}", timeout=15)
-                        if f_info.status_code == 200:
-                            file_path = f_info.json().get("result", {}).get("file_path")
-                            if file_path:
-                                public_url = f"https://api.telegram.org/file/bot{self.bot_token}/{file_path}"
-                except Exception as e:
-                    print(f"Could not retrieve CDN URL: {e}")
+                msg_id = resp_obj.get("result", {}).get("message_id")
+                for get_attempt in range(3):
+                    try:
+                        file_id = resp_obj.get("result", {}).get("video", {}).get("file_id")
+                        if file_id:
+                            f_info = requests.get(f"https://api.telegram.org/bot{self.bot_token}/getFile?file_id={file_id}", timeout=60)
+                            if f_info.status_code == 200:
+                                file_path = f_info.json().get("result", {}).get("file_path")
+                                if file_path:
+                                    public_url = f"https://api.telegram.org/file/bot{self.bot_token}/{file_path}"
+                                    # Instantly delete temporary video from Telegram chat so user chat has 0 clutter/spam
+                                    msg_id = resp_obj.get("result", {}).get("message_id")
+                                    if msg_id and target_chat:
+                                        try:
+                                            requests.post(
+                                                f"https://api.telegram.org/bot{self.bot_token}/deleteMessage",
+                                                data={"chat_id": target_chat, "message_id": msg_id},
+                                                timeout=10
+                                            )
+                                        except Exception:
+                                            pass
+                                    break
+                    except Exception as e:
+                        if get_attempt < 2:
+                            time.sleep(2)
+                        else:
+                            print(f"Could not retrieve CDN URL: {e}")
+
+                # Auto-delete temporary message immediately so user's chat has 0 spam
+                if msg_id and target_chat:
+                    try:
+                        requests.post(f"https://api.telegram.org/bot{self.bot_token}/deleteMessage", data={"chat_id": target_chat, "message_id": msg_id}, timeout=10)
+                    except Exception:
+                        pass
+
+                # Instantly delete temporary video message from Telegram chat so user receives ZERO clutter
+                msg_id = resp_obj.get("result", {}).get("message_id")
+                if msg_id and target_chat:
+                    try:
+                        requests.post(f"https://api.telegram.org/bot{self.bot_token}/deleteMessage", data={"chat_id": target_chat, "message_id": msg_id}, timeout=10)
+                    except:
+                        pass
 
         except Exception as e:
             print(f"Error sending video to Telegram: {e}")
